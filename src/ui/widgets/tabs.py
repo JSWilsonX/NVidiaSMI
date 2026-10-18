@@ -6,7 +6,8 @@ If matplotlib is not available, shows a fallback message.
 """
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLabel, QFrame, QGraphicsDropShadowEffect, QGridLayout
+    QHeaderView, QLabel, QFrame, QGraphicsDropShadowEffect, QGridLayout,
+    QSizePolicy
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 
