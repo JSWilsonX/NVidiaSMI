@@ -33,24 +33,24 @@ class GPUInfo:
     gpu_utilization: int  # percentage
     compute_mode: str
     processes: List[ProcessInfo] = field(default_factory=list)
-    
+
     def get_fan_gauge_value(self) -> float:
         """Convert fan speed to gauge value (0-100)"""
         return self.fan_speed if self.fan_speed is not None else 0
-    
+
     def get_temp_gauge_value(self) -> float:
         """Convert temperature to gauge value (0-100 scale for display)"""
         # Map typical GPU temperatures (20-95°C) to 0-100
         if self.temperature is None:
             return 0
         return min(max((self.temperature - 20) * 1.3, 0), 100)
-    
+
     def get_memory_gauge_value(self) -> float:
         """Convert memory usage to gauge value (0-100%)"""
         if self.memory_total == 0:
             return 0
         return (self.memory_used / self.memory_total) * 100
-    
+
     def get_power_gauge_value(self) -> float:
         """Convert power usage to gauge value (0-100%)"""
         if self.power_limit is None or self.power_limit == 0:
@@ -68,18 +68,19 @@ class HistoryPoint:
 
 class GPUDatabase:
     """Manages GPU data and history"""
+
     def __init__(self):
-        self.gpus: List[GPUInfo] = []
-        self.history: List[HistoryPoint] = []
+        self.gpus = []
+        self.history = []
         self.max_history_points = 300
-    
+
     def add_gpu(self, gpu: GPUInfo):
         """Add or update a GPU"""
         existing = next((g for g in self.gpus if g.gpu_id == gpu.gpu_id), None)
         if existing:
             self.gpus.remove(existing)
         self.gpus.append(gpu)
-    
+
     def add_history_point(self, point: HistoryPoint):
         """Add a history point and maintain history size limit"""
         self.history.append(point)

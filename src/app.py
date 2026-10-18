@@ -5,14 +5,14 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
-from models import NVIDIASMIParser, GPUDatabase
-from utils.config import Config
-from ui.widgets import MainWindow
+from src.models import NVIDIASMIParser, GPUDatabase
+from src.utils.config import Config
+from src.ui.widgets import MainWindow
 
 
 class GPUMonitorApp:
     """Main application class"""
-    
+
     def __init__(self):
         # Create config
         self._config = Config()
@@ -33,7 +33,7 @@ class GPUMonitorApp:
         self.data_timer = QTimer()
         self.data_timer.timeout.connect(self._fetch_and_update_data)
         self.data_timer.start(self._config.update_interval_ms)
-    
+
     def _get_application_stylesheet(self) -> str:
         """Get the application stylesheet"""
         return """
@@ -63,7 +63,7 @@ class GPUMonitorApp:
                 background-color: #050510;
             }
         """
-    
+
     def _fetch_and_update_data(self):
         """Fetch GPU data and update the UI"""
         try:
@@ -78,7 +78,7 @@ class GPUMonitorApp:
                 self._database.add_gpu(gpu)
                 
                 # Create history point
-                from models import HistoryPoint
+                from src.models import HistoryPoint
                 from datetime import datetime
                 
                 point = HistoryPoint(
