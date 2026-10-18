@@ -7,9 +7,9 @@ A modern, elegant Windows application for monitoring NVIDIA GPU status with real
 ## Features
 
 - **Dashboard View**: Real-time GPU metrics displayed in elegant gauges and progress bars
-  - Fan speed monitoring
+  - Fan speed monitoring (circular gauge)
   - Temperature tracking  
-  - Memory usage visualization
+  - Memory usage visualization (0-100% with MiB values)
   - Power consumption monitoring
   - GPU utilization display
 
@@ -18,9 +18,9 @@ A modern, elegant Windows application for monitoring NVIDIA GPU status with real
   - Process type (C+G, C, G)
   - Memory usage per process
 
-- **Monitoring Tab**: Historical graphs of GPU metrics over time
+- **Monitoring Tab**: Historical graphs of GPU metrics over time (requires matplotlib)
   - Real-time line charts for utilization, memory, temperature, and power
-  - Automatic history retention
+  - Automatic history retention with configurable points
 
 ## Installation
 
@@ -65,6 +65,29 @@ Example configuration:
 }
 ```
 
+## Testing
+
+Run the test suite to verify the application works correctly:
+
+```bash
+# Install pytest if not already installed
+pip install pytest
+
+# Run all tests
+python run_tests.py
+
+# Or use pytest directly
+pytest tests/ -v
+
+# Run specific test file
+pytest tests/models_test.py -v
+```
+
+The test suite includes:
+- **Unit Tests**: 32 passing tests covering models, parser, and UI components
+- **Integration Tests**: End-to-end data flow verification
+- **Widget Tests**: GUI component functionality checks
+
 ## Requirements
 
 - Windows operating system
@@ -93,6 +116,12 @@ NVidiaSMI/
 │   │   └── __init__.py
 │   ├── app.py            # Main application logic
 │   └── __init__.py
+├── tests/                # Test suite
+│   ├── models_test.py    # Data model tests
+│   ├── parser_test.py    # Parser tests
+│   ├── widgets_test.py   # UI widget tests
+│   ├── integration_test.py  # Integration tests
+│   └── __init__.py
 ├── main.py               # Application entry point
 ├── requirements.txt      # Python dependencies
 └── app_config.json       # Application configuration
@@ -106,3 +135,4 @@ MIT License - Feel free to use and modify as needed.
 
 - Uses nvidia-smi for GPU data collection
 - Built with PyQt6 for modern UI
+- Test suite powered by pytest
