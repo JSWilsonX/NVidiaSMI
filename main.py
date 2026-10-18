@@ -54,6 +54,7 @@ def main():
             print(f"Note: Could not check nvidia-smi (error handling issue): {inner_e}")
     
     # Run the application
+    print("Starting GUI application...")
     app = GPUMonitorApp()
     return app.run()
 
