@@ -3,7 +3,7 @@
 # GUI Framework
 PyQt6>=6.5.0
 
-# For matplotlib graphs (optional but recommended)
+# For matplotlib graphs (recommended)
 matplotlib>=3.7.0
 
 # Additional utilities
