@@ -106,14 +106,6 @@ class GPUMonitorApp:
         # Show main window with proper visibility settings
         self.main_window.show()
         
-        # Force window to update and become visible
-        from PyQt6.QtCore import QTimer
-        
-        @self.main_window.showEvent
-        def on_show(event):
-            self.main_window.raise_()
-            self.main_window.activateWindow()
-        
         return self.app.exec()
 
 
