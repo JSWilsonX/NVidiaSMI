@@ -36,26 +36,28 @@ class GPUInfo:
 
     def get_fan_gauge_value(self) -> float:
         """Convert fan speed to gauge value (0-100)"""
-        return self.fan_speed if self.fan_speed is not None else 0
+        return self.fan_speed if self.fan_speed is not None else 0.0
 
     def get_temp_gauge_value(self) -> float:
         """Convert temperature to gauge value (0-100 scale for display)"""
         # Map typical GPU temperatures (20-95°C) to 0-100
         if self.temperature is None:
-            return 0
-        return min(max((self.temperature - 20) * 1.3, 0), 100)
+            return 0.0
+        # Linear mapping: (temp - min) / (max - min) * 100, clamped to [0, 100]
+        value = ((self.temperature - 20) / (95 - 20)) * 100
+        return max(0.0, min(100.0, value))
 
     def get_memory_gauge_value(self) -> float:
         """Convert memory usage to gauge value (0-100%)"""
         if self.memory_total == 0:
-            return 0
+            return 0.0
         return (self.memory_used / self.memory_total) * 100
 
     def get_power_gauge_value(self) -> float:
         """Convert power usage to gauge value (0-100%)"""
         if self.power_limit is None or self.power_limit == 0:
-            return 0
-        return min((self.power_usage / self.power_limit) * 100, 100)
+            return 0.0
+        return min((self.power_usage / self.power_limit) * 100, 100.0)
 
 
 @dataclass

@@ -1,0 +1,270 @@
+"""
+Unit tests for GPU data models
+"""
+import pytest
+from datetime import datetime
+
+
+class TestProcessInfo:
+    """Test ProcessInfo dataclass"""
+
+    def test_create_process_info(self):
+        from src.models.gpu_data import ProcessInfo
+        
+        proc = ProcessInfo(
+            gpu_id=0,
+            pid=1234,
+            process_type="C+G",
+            process_name="test.exe",
+            memory_usage=512
+        )
+        
+        assert proc.gpu_id == 0
+        assert proc.pid == 1234
+        assert proc.process_type == "C+G"
+        assert proc.process_name == "test.exe"
+        assert proc.memory_usage == 512
+
+    def test_process_info_default_values(self):
+        from src.models.gpu_data import ProcessInfo
+        
+        proc = ProcessInfo(
+            gpu_id=0,
+            pid=1234,
+            process_type="C+G",
+            process_name="test.exe",
+            memory_usage=None
+        )
+        
+        assert proc.memory_usage is None
+
+
+class TestGPUInfo:
+    """Test GPUInfo dataclass"""
+
+    def test_create_gpu_info(self):
+        from src.models.gpu_data import GPUInfo
+        
+        gpu = GPUInfo(
+            gpu_id=0,
+            name="Tesla PG500-216",
+            bus_id="00000000:04:00.0",
+            display_mode="Off",
+            fan_speed=50,
+            temperature=70,
+            performance_state="P0",
+            power_usage=100.0,
+            power_limit=250.0,
+            memory_used=8192,
+            memory_total=32768,
+            gpu_utilization=45,
+            compute_mode="Default"
+        )
+        
+        assert gpu.gpu_id == 0
+        assert gpu.name == "Tesla PG500-216"
+        assert gpu.fan_speed == 50
+        assert gpu.temperature == 70
+
+    def test_gpu_gauge_values(self):
+        from src.models.gpu_data import GPUInfo
+        
+        gpu = GPUInfo(
+            gpu_id=0,
+            name="RTX 3090",
+            bus_id="00000000:0A:00.0",
+            display_mode="On",
+            fan_speed=50,
+            temperature=70,
+            performance_state="P0",
+            power_usage=125.0,
+            power_limit=350.0,
+            memory_used=8192,
+            memory_total=24576,
+            gpu_utilization=45,
+            compute_mode="Default"
+        )
+        
+        # Test gauge value calculations
+        assert gpu.get_fan_gauge_value() == 50.0
+        assert gpu.get_memory_gauge_value() == pytest.approx(33.3, rel=0.1)
+        assert gpu.get_power_gauge_value() == pytest.approx(35.7, rel=0.1)
+
+    def test_gpu_temperature_gauge_mapping(self):
+        from src.models.gpu_data import GPUInfo
+        
+        # Test temperature mapping (20°C = 0%, 95°C = 100%)
+        gpu = GPUInfo(
+            gpu_id=0,
+            name="RTX 3090",
+            bus_id="00000000:0A:00.0",
+            display_mode="On",
+            fan_speed=None,
+            temperature=20,  # Minimum
+            performance_state="N/A",
+            power_usage=None,
+            power_limit=None,
+            memory_used=0,
+            memory_total=0,
+            gpu_utilization=0,
+            compute_mode="Default"
+        )
+        
+        assert gpu.get_temp_gauge_value() == 0.0
+
+    def test_gpu_temperature_gauge_mapping_max(self):
+        from src.models.gpu_data import GPUInfo
+        
+        gpu = GPUInfo(
+            gpu_id=0,
+            name="RTX 3090",
+            bus_id="00000000:0A:00.0",
+            display_mode="On",
+            fan_speed=50,
+            temperature=95,  # Maximum
+            performance_state="P0",
+            power_usage=200.0,
+            power_limit=350.0,
+            memory_used=16384,
+            memory_total=24576,
+            gpu_utilization=100,
+            compute_mode="Default"
+        )
+        
+        # With linear mapping: (95-20)/(95-20)*100 = 100%
+        assert gpu.get_temp_gauge_value() == 100.0
+
+
+class TestHistoryPoint:
+    """Test HistoryPoint dataclass"""
+
+    def test_create_history_point(self):
+        from src.models.gpu_data import HistoryPoint
+        
+        point = HistoryPoint(
+            timestamp=datetime(2024, 1, 1, 12, 0, 0),
+            gpu_id=0,
+            values={
+                'utilization': 50,
+                'memory_used': 8192,
+                'temperature': 65,
+                'power': 150.0
+            }
+        )
+        
+        assert point.timestamp == datetime(2024, 1, 1, 12, 0, 0)
+        assert point.gpu_id == 0
+        assert point.values['utilization'] == 50
+
+
+class TestGPUDatabase:
+    """Test GPUDatabase class"""
+
+    def test_create_database(self):
+        from src.models.gpu_data import GPUDatabase
+        
+        db = GPUDatabase()
+        assert db.gpus == []
+        assert db.history == []
+        assert db.max_history_points == 300
+
+    def test_add_gpu(self):
+        from src.models.gpu_data import GPUInfo, GPUDatabase
+        
+        db = GPUDatabase()
+        
+        gpu1 = GPUInfo(
+            gpu_id=0,
+            name="GPU 1",
+            bus_id="0000:01:00.0",
+            display_mode="On",
+            fan_speed=None,
+            temperature=None,
+            performance_state="N/A",
+            power_usage=None,
+            power_limit=None,
+            memory_used=0,
+            memory_total=0,
+            gpu_utilization=0,
+            compute_mode="Default"
+        )
+        
+        db.add_gpu(gpu1)
+        assert len(db.gpus) == 1
+        assert db.gpus[0].gpu_id == 0
+
+    def test_update_existing_gpu(self):
+        from src.models.gpu_data import GPUInfo, GPUDatabase
+        
+        db = GPUDatabase()
+        
+        gpu1 = GPUInfo(
+            gpu_id=0,
+            name="GPU 1",
+            bus_id="0000:01:00.0",
+            display_mode="On",
+            fan_speed=None,
+            temperature=None,
+            performance_state="N/A",
+            power_usage=None,
+            power_limit=None,
+            memory_used=0,
+            memory_total=0,
+            gpu_utilization=0,
+            compute_mode="Default"
+        )
+        
+        db.add_gpu(gpu1)
+        assert len(db.gpus) == 1
+        
+        # Add same GPU with different name (update)
+        gpu2 = GPUInfo(
+            gpu_id=0,
+            name="GPU 1 Updated",
+            bus_id="0000:01:00.0",
+            display_mode="On",
+            fan_speed=None,
+            temperature=None,
+            performance_state="N/A",
+            power_usage=None,
+            power_limit=None,
+            memory_used=0,
+            memory_total=0,
+            gpu_utilization=0,
+            compute_mode="Default"
+        )
+        
+        db.add_gpu(gpu2)
+        assert len(db.gpus) == 1
+        assert db.gpus[0].name == "GPU 1 Updated"
+
+    def test_add_history_point(self):
+        from src.models.gpu_data import HistoryPoint, GPUDatabase
+        
+        db = GPUDatabase()
+        
+        point1 = HistoryPoint(
+            timestamp=datetime(2024, 1, 1, 12, 0, 0),
+            gpu_id=0,
+            values={'utilization': 50}
+        )
+        
+        db.add_history_point(point1)
+        assert len(db.history) == 1
+
+    def test_max_history_points(self):
+        from src.models.gpu_data import HistoryPoint, GPUDatabase
+        
+        db = GPUDatabase()
+        db.max_history_points = 3
+        
+        for i in range(5):
+            point = HistoryPoint(
+                timestamp=datetime(2024, 1, 1, 12, i, 0),
+                gpu_id=0,
+                values={'utilization': i * 10}
+            )
+            db.add_history_point(point)
+        
+        # Should only keep last 3 points
+        assert len(db.history) == 3
