@@ -1,16 +1,4 @@
-"""
-NVIDIA GPU Monitor - Main Entry Point
-A modern dashboard for monitoring NVIDIA GPU status
-
-Usage:
-    python main.py
-"""
 import sys
-import os
-
-# Add the project root directory to Python path (so src/ is importable as 'src')
-project_root = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, project_root)
 
 from src.app import GPUMonitorApp
 
@@ -37,6 +25,12 @@ def main():
         
         if result.returncode == 0:
             print(f"NVIDIA-SMI found: {stdout_str.split(chr(10))[0] if stdout_str else ''}")
+            
+            # Parse and display the raw output
+            lines = stdout_str.split('\n')
+            print("\n=== Raw nvidia-smi Output (first 20 lines) ===")
+            for i, line in enumerate(lines[:20]):
+                print(f"{i}: {line}")
         else:
             print("Warning: nvidia-smi command failed")
             
@@ -54,7 +48,7 @@ def main():
             print(f"Note: Could not check nvidia-smi (error handling issue): {inner_e}")
     
     # Run the application
-    print("Starting GUI application...")
+    print("\nStarting GUI application...")
     app = GPUMonitorApp()
     return app.run()
 

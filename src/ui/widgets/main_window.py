@@ -21,7 +21,8 @@ class MainWindow(QMainWindow):
         self._config = config
         
         # Setup window properties
-        self.setWindowTitle(config.app_name)
+        app_name = getattr(config, 'app_name', 'NVIDIA GPU Monitor')
+        self.setWindowTitle(app_name)
         self.setMinimumSize(1000, 700)
         
         # Create central widget
@@ -77,9 +78,10 @@ class MainWindow(QMainWindow):
         self._init_detail_tabs()
         
         # Create timer for updates
+        update_interval = getattr(config, 'update_interval_ms', 1000)
         self.update_timer = QTimer()
         self.update_timer.timeout.connect(self._update_all)
-        self.update_timer.start(config.update_interval_ms)
+        self.update_timer.start(update_interval)
     
     def _create_header(self) -> QWidget:
         """Create the header with app name and refresh button"""
@@ -97,7 +99,8 @@ class MainWindow(QMainWindow):
         layout.setSpacing(20)
         
         # App title
-        title_label = QLabel(self._config.app_name)
+        app_name = getattr(self._config, 'app_name', 'NVIDIA GPU Monitor')
+        title_label = QLabel(app_name)
         title_label.setStyleSheet("""
             QLabel {
                 font-size: 24px;

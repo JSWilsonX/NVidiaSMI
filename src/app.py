@@ -1,119 +1,120 @@
 """
-Main application class that coordinates data fetching and UI updates
+NVIDIA GPU Monitor Application
+A desktop application to monitor NVIDIA GPU status with elegant dashboard UI
 """
+
 import sys
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QLabel, QPushButton, QTabWidget, QGraphicsDropShadowEffect
+)
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QFont
 
-from src.models import NVIDIASMIParser, GPUDatabase
-from src.utils.config import Config
-from src.ui.widgets import MainWindow
+
+class Config:
+    """Application configuration"""
+    def __init__(self):
+        self.app_name = "NVIDIA GPU Monitor"
+        self.update_interval_ms = 1000
+        self.max_history_points = 300
 
 
 class GPUMonitorApp:
     """Main application class"""
-
+    
     def __init__(self):
-        # Create config
-        self._config = Config()
-        
-        # Create data database
-        self._database = GPUDatabase()
-        self._database.max_history_points = self._config.history_points
-        
-        # Setup Qt app
+        print("Initializing GPUMonitorApp...")
         self.app = QApplication(sys.argv)
-        self.app.setStyleSheet(self._get_application_stylesheet())
         
-        # Create main window
+        # Apply dark theme stylesheets
+        self._apply_dark_theme()
+        
+        # Load configuration
+        self._config = self._load_config()
+        
+        # Import and create main window
+        from src.ui.widgets.main_window import MainWindow
+        
+        print("Creating main window...")
         self.main_window = MainWindow(self._config)
-        
-        # Initialize data fetch timer
-        from PyQt6.QtCore import QTimer
-        self.data_timer = QTimer()
-        self.data_timer.timeout.connect(self._fetch_and_update_data)
-        self.data_timer.start(self._config.update_interval_ms)
-
-    def _get_application_stylesheet(self) -> str:
-        """Get the application stylesheet"""
-        return """
+        print(f"Main window created: {self.main_window}")
+    
+    def _apply_dark_theme(self):
+        """Apply dark theme to the application"""
+        self.app.setStyleSheet("""
             QWidget {
+                background-color: #0a0a12;
+                color: #e0e0e0;
                 font-family: 'Segoe UI', Arial, sans-serif;
-                font-size: 12px;
+                font-size: 13px;
             }
             
             QMainWindow {
                 background-color: #0a0a12;
             }
             
-            QPushButton {
-                background-color: #0a0a12;
-                color: #e0e0e0;
-                border: 1px solid #3a3a4a;
-                padding: 8px 16px;
-                border-radius: 4px;
+            QTabWidget::pane {
+                border: 1px solid #1e1e28;
+                background-color: #13131a;
+                top: -1px;
             }
             
-            QPushButton:hover {
-                background-color: #1a1a2e;
-                border-color: #00d4ff;
+            QTabBar::tab {
+                background-color: #1e1e28;
+                color: #b0b0c0;
+                padding: 10px 20px;
+                border-top-left-radius: 5px;
+                border-top-right-radius: 5px;
+                margin-right: 2px;
             }
             
-            QPushButton:pressed {
-                background-color: #050510;
+            QTabBar::tab:selected {
+                background-color: #0d47a1;
+                color: #ffffff;
             }
-        """
-
-    def _fetch_and_update_data(self):
-        """Fetch GPU data and update the UI"""
+            
+            QTabBar::tab:hover {
+                background-color: #1976d2;
+                color: #ffffff;
+            }
+        """)
+    
+    def _load_config(self):
+        """Load application configuration"""
+        import json
+        config_path = 'app_config.json'
+        
         try:
-            # Parse nvidia-smi output
-            gpus, processes = NVIDIASMIParser.parse()
-            
-            if not gpus:
-                return
-            
-            # Update database with new data
-            for gpu in gpus:
-                self._database.add_gpu(gpu)
-                
-                # Create history point
-                from src.models import HistoryPoint
-                from datetime import datetime
-                
-                point = HistoryPoint(
-                    timestamp=datetime.now(),
-                    gpu_id=gpu.gpu_id,
-                    values={
-                        'utilization': gpu.gpu_utilization,
-                        'memory_used': gpu.memory_used,
-                        'temperature': gpu.temperature or 0,
-                        'power': gpu.power_usage or 0
-                    }
-                )
-                
-                self._database.add_history_point(point)
-            
-            # Update UI
-            self.main_window.update_gpus(gpus)
-            self.main_window.update_processes(processes)
-            
+            with open(config_path, 'r') as f:
+                data = json.load(f)
+                cfg = Config()
+                cfg.__dict__.update(data)
+                return cfg
+        except FileNotFoundError:
+            print(f"Warning: Config file {config_path} not found. Using defaults.")
+            return Config()
         except Exception as e:
-            print(f"Error fetching data: {e}")
+            print(f"Error loading config: {e}")
+            return Config()
     
     def run(self):
         """Run the application"""
         # Show main window with proper visibility settings
+        print(f"Window created: {self.main_window}")
         self.main_window.show()
+        print("Window shown, starting event loop...")
         
-        return self.app.exec()
-
-
-def main():
-    """Main entry point"""
-    app = GPUMonitorApp()
-    sys.exit(app.run())
+        # Return the exit code from app.exec()
+        exit_code = self.app.exec()
+        print(f"Event loop exited with code: {exit_code}")
+        return exit_code
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        sys.exit(GPUMonitorApp().run())
+    except KeyboardInterrupt:
+        print("\nApplication terminated by user")
+        sys.exit(0)
