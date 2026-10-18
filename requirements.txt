@@ -1,0 +1,11 @@
+# NVIDIA GPU Monitor Requirements
+
+# GUI Framework
+PyQt6>=6.5.0
+
+# For matplotlib graphs (optional but recommended)
+matplotlib>=3.7.0
+
+# Additional utilities
+psutil>=5.9.0
+numpy>=1.24.0
