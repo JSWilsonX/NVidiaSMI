@@ -1,16 +1,15 @@
 """
 GPU card display widget showing all GPU metrics in a compact format
 """
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QGraphicsDropShadowEffect
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame, QGraphicsDropShadowEffect, QGridLayout
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer, pyqtProperty
-from PyQt6.QtGui import QColor
+from PyQt6.QtGui import QColor, QFont
 
-from .gauges import CircularGauge
 from .progress_bar import ProgressBar
 
 
 class GPUCard(QFrame):
-    """A card widget displaying a single GPU's metrics"""
+    """A modern glassmorphic card displaying a single GPU's telemetry metrics"""
     
     def __init__(self, gpu_id: int = 0, parent=None):
         super().__init__(parent)
@@ -18,126 +17,243 @@ class GPUCard(QFrame):
         self._title = f"GPU {gpu_id}"
         self._name = "Unknown"
         
-        # Setup the card appearance
+        # Setup card appearance - Cyber Blue Frame aesthetic
         self.setObjectName("GPUCard")
-        self.setFrameStyle(QFrame.Shape.StyledPanel | QFrame.Shadow.Raised)
-        
-        # Create main layout
-        main_layout = QVBoxLayout(self)
-        main_layout.setSpacing(10)
-        main_layout.setContentsMargins(15, 15, 15, 15)
-        
-        # GPU name header
-        name_label = QLabel(self._name)
-        name_label.setObjectName("GPUNameLabel")
-        name_label.setStyleSheet("""
-            QLabel#GPUNameLabel {
-                font-size: 14px;
-                font-weight: bold;
-                color: #00d4ff;
+        self.setStyleSheet("""
+            QFrame#GPUCard {
+                background-color: #0e1626;
+                border: 1px solid rgba(0, 229, 255, 0.4);
+                border-radius: 12px;
+                margin: 4px;
             }
         """)
-        main_layout.addWidget(name_label, alignment=Qt.AlignmentFlag.AlignLeft)
         
-        # Create metric rows
-        metrics_layout = QVBoxLayout()
-        metrics_layout.setSpacing(8)
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(20)
+        shadow.setColor(QColor(0, 229, 255, 30))
+        shadow.setOffset(0, 4)
+        self.setGraphicsEffect(shadow)
         
-        # Row 1: Fan speed gauge and temperature bar
-        row1_layout = QHBoxLayout()
-        row1_layout.setContentsMargins(0, 0, 0, 0)
-        row1_layout.setSpacing(15)
+        main_layout = QVBoxLayout(self)
+        main_layout.setSpacing(14)
+        main_layout.setContentsMargins(20, 20, 20, 20)
         
-        self.fan_gauge = CircularGauge(self)
-        self.fan_gauge.setTitle("Fan")
-        self.fan_gauge.setUnit("%")
-        self.fan_gauge.setValue(0)
-        self.fan_gauge.setColor(QColor("#ff6b35"))
-        row1_layout.addWidget(self.fan_gauge, 1)
+        # Header
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(10)
         
-        # Temperature bar
-        temp_bar = ProgressBar()
-        temp_bar.setObjectName("TempBar")
-        temp_bar.setLabel("Temperature")
-        temp_bar.setUnit("°C")
-        temp_bar.setMaxValue(100)
-        temp_bar.setValue(25)  # Default value
-        temp_bar.setBarColor(QColor("#ff6b35"))
-        row1_layout.addWidget(temp_bar, 2)
+        self.badge_label = QLabel(f"GPU {gpu_id}")
+        self.badge_label.setStyleSheet("""
+            QLabel {
+                background-color: rgba(0, 212, 255, 0.15);
+                color: #00d4ff;
+                font-weight: bold;
+                font-size: 11px;
+                padding: 4px 10px;
+                border-radius: 6px;
+                border: 1px solid rgba(0, 212, 255, 0.3);
+            }
+        """)
+        header_layout.addWidget(self.badge_label)
         
-        metrics_layout.addLayout(row1_layout)
+        self.name_label = QLabel(self._name)
+        self.name_label.setObjectName("GPUNameLabel")
+        self.name_label.setStyleSheet("""
+            QLabel#GPUNameLabel {
+                font-size: 16px;
+                font-weight: bold;
+                color: #ffffff;
+                letter-spacing: 0.5px;
+            }
+        """)
+        header_layout.addWidget(self.name_label, 1)
         
-        # Row 2: Memory usage bar
+        self.meta_label = QLabel("PCIe | WDDM")
+        self.meta_label.setStyleSheet("color: #8892b0; font-size: 11px;")
+        header_layout.addWidget(self.meta_label)
+        
+        main_layout.addLayout(header_layout)
+        
+        # Hero Grid: Temperature & Power panels
+        hero_grid = QGridLayout()
+        hero_grid.setSpacing(15)
+        
+        # Temperature Hero Panel
+        temp_frame = QFrame()
+        temp_frame.setStyleSheet("""
+            QFrame {
+                background-color: rgba(26, 37, 61, 0.6);
+                border: 1px solid rgba(255, 107, 53, 0.3);
+                border-radius: 10px;
+                padding: 12px;
+            }
+        """)
+        temp_layout = QVBoxLayout(temp_frame)
+        temp_layout.setSpacing(6)
+        temp_layout.setContentsMargins(10, 10, 10, 10)
+        
+        temp_top = QHBoxLayout()
+        temp_title = QLabel("🔥 TEMPERATURE")
+        temp_title.setStyleSheet("color: #ff6b35; font-weight: bold; font-size: 11px;")
+        temp_top.addWidget(temp_title)
+        temp_top.addStretch()
+        
+        self.temp_status_pill = QLabel("OPTIMAL")
+        self.temp_status_pill.setStyleSheet("""
+            QLabel {
+                background-color: rgba(0, 230, 118, 0.2);
+                color: #00e676;
+                font-size: 10px;
+                font-weight: bold;
+                padding: 2px 6px;
+                border-radius: 4px;
+            }
+        """)
+        temp_top.addWidget(self.temp_status_pill)
+        temp_layout.addLayout(temp_top)
+        
+        temp_val_row = QHBoxLayout()
+        self.temp_val_label = QLabel("-- °C")
+        self.temp_val_label.setStyleSheet("color: #ffffff; font-size: 24px; font-weight: bold;")
+        temp_val_row.addWidget(self.temp_val_label)
+        temp_val_row.addStretch()
+        
+        self.temp_headroom_label = QLabel("Headroom: --")
+        self.temp_headroom_label.setStyleSheet("color: #8892b0; font-size: 11px;")
+        temp_val_row.addWidget(self.temp_headroom_label)
+        temp_layout.addLayout(temp_val_row)
+        
+        self.temp_bar = ProgressBar()
+        self.temp_bar.setObjectName("TempBar")
+        self.temp_bar.setMaxValue(110)
+        self.temp_bar.setValue(0)
+        self.temp_bar.setBarColor(QColor("#ff6b35"))
+        temp_layout.addWidget(self.temp_bar)
+        
+        hero_grid.addWidget(temp_frame, 0, 0)
+        
+        # Power Hero Panel
+        power_frame = QFrame()
+        power_frame.setStyleSheet("""
+            QFrame {
+                background-color: rgba(26, 37, 61, 0.6);
+                border: 1px solid rgba(46, 213, 115, 0.3);
+                border-radius: 10px;
+                padding: 12px;
+            }
+        """)
+        power_layout = QVBoxLayout(power_frame)
+        power_layout.setSpacing(6)
+        power_layout.setContentsMargins(10, 10, 10, 10)
+        
+        power_top = QHBoxLayout()
+        power_title = QLabel("⚡ POWER TELEMETRY")
+        power_title.setStyleSheet("color: #2ed573; font-weight: bold; font-size: 11px;")
+        power_top.addWidget(power_title)
+        power_top.addStretch()
+        
+        self.power_pct_pill = QLabel("0.0% TDP")
+        self.power_pct_pill.setStyleSheet("""
+            QLabel {
+                background-color: rgba(46, 213, 115, 0.2);
+                color: #2ed573;
+                font-size: 10px;
+                font-weight: bold;
+                padding: 2px 6px;
+                border-radius: 4px;
+            }
+        """)
+        power_top.addWidget(self.power_pct_pill)
+        power_layout.addLayout(power_top)
+        
+        power_val_row = QHBoxLayout()
+        self.power_val_label = QLabel("-- W / -- W")
+        self.power_val_label.setStyleSheet("color: #ffffff; font-size: 24px; font-weight: bold;")
+        power_val_row.addWidget(self.power_val_label)
+        power_layout.addLayout(power_val_row)
+        
+        self.power_bar = ProgressBar()
+        self.power_bar.setObjectName("PowerBar")
+        self.power_bar.setMaxValue(100)
+        self.power_bar.setValue(0)
+        self.power_bar.setBarColor(QColor("#2ed573"))
+        power_layout.addWidget(self.power_bar)
+        
+        hero_grid.addWidget(power_frame, 0, 1)
+        main_layout.addLayout(hero_grid)
+        
+        # Secondary Metrics Row: VRAM & Utilization
+        secondary_layout = QHBoxLayout()
+        secondary_layout.setSpacing(15)
+        
         self.memory_bar = ProgressBar()
         self.memory_bar.setObjectName("MemoryBar")
-        self.memory_bar.setLabel("Memory Usage")
+        self.memory_bar.setLabel("VRAM Usage")
         self.memory_bar.setUnit("")
         self.memory_bar.setMaxValue(100)
         self.memory_bar.setValue(0)
         self.memory_bar.setBarColor(QColor("#7b2cbf"))
-        metrics_layout.addWidget(self.memory_bar)
+        secondary_layout.addWidget(self.memory_bar, 1)
         
-        # Row 3: Power gauge and utilization bar
-        row3_layout = QHBoxLayout()
-        row3_layout.setContentsMargins(0, 0, 0, 0)
-        row3_layout.setSpacing(15)
+        self.util_bar = ProgressBar()
+        self.util_bar.setObjectName("UtilBar")
+        self.util_bar.setLabel("Core Util")
+        self.util_bar.setUnit("%")
+        self.util_bar.setMaxValue(100)
+        self.util_bar.setValue(0)
+        self.util_bar.setBarColor(QColor("#00d4ff"))
+        secondary_layout.addWidget(self.util_bar, 1)
         
-        self.power_gauge = CircularGauge(self)
-        self.power_gauge.setTitle("Power")
-        self.power_gauge.setUnit("%")
-        self.power_gauge.setValue(0)
-        self.power_gauge.setColor(QColor("#2ed573"))
-        row3_layout.addWidget(self.power_gauge, 1)
-        
-        # Utilization bar
-        util_bar = ProgressBar()
-        util_bar.setObjectName("UtilBar")
-        util_bar.setLabel("GPU Utilization")
-        util_bar.setUnit("%")
-        util_bar.setMaxValue(100)
-        util_bar.setValue(0)
-        util_bar.setBarColor(QColor("#00d4ff"))
-        row3_layout.addWidget(util_bar, 2)
-        
-        metrics_layout.addLayout(row3_layout)
-        
-        # Add all metrics to main layout
-        main_layout.addLayout(metrics_layout)
+        main_layout.addLayout(secondary_layout)
     
     def set_gpu_name(self, name: str):
         """Set the GPU name"""
         self._name = name
-        label = self.findChild(QLabel, "GPUNameLabel")
-        if label:
-            label.setText(name)
+        if hasattr(self, 'name_label'):
+            self.name_label.setText(name)
     
     def update_metrics(self, gpu_info):
-        """Update all gauges and bars with new GPU info"""
-        # Update fan gauge (0-100%)
-        if gpu_info.fan_speed is not None:
-            self.fan_gauge.setValue(gpu_info.fan_speed)
-        
-        # Update temperature bar
+        """Update telemetry cards and progress bars with live GPU info"""
         if gpu_info.temperature is not None:
-            temp_bar = self.findChild(ProgressBar, "TempBar")
-            if temp_bar:
-                temp_bar.setValue(gpu_info.temperature)
+            self.temp_val_label.setText(f"{gpu_info.temperature} °C")
+            self.temp_bar.setValue(gpu_info.temperature)
+            
+            thermal = gpu_info.get_thermal_status()
+            self.temp_status_pill.setText(thermal['status'])
+            self.temp_status_pill.setStyleSheet(f"""
+                QLabel {{
+                    background-color: {thermal['color']}22;
+                    color: {thermal['color']};
+                    font-size: 10px;
+                    font-weight: bold;
+                    padding: 2px 6px;
+                    border-radius: 4px;
+                    border: 1px solid {thermal['color']}55;
+                }}
+            """)
+            self.temp_headroom_label.setText(f"Headroom: +{thermal['headroom']}°C to Safe ({thermal['safe_limit']}°C)")
         
-        # Update memory bar (0-100%)
+        if gpu_info.power_usage is not None and gpu_info.power_limit is not None and gpu_info.power_limit > 0:
+            self.power_val_label.setText(f"{gpu_info.power_usage:.0f} W / {gpu_info.power_limit:.0f} W")
+            power_pct = min((gpu_info.power_usage / gpu_info.power_limit) * 100, 100.0)
+            self.power_bar.setValue(power_pct)
+            self.power_pct_pill.setText(f"{power_pct:.1f}% TDP")
+        else:
+            self.power_val_label.setText("N/A")
+            self.power_bar.setValue(0)
+            self.power_pct_pill.setText("N/A")
+            
         if gpu_info.memory_total > 0:
             mem_percent = (gpu_info.memory_used / gpu_info.memory_total) * 100
             self.memory_bar.setValue(mem_percent)
-            self.memory_bar.setLabel(f"Memory: {gpu_info.memory_used}/{gpu_info.memory_total} MiB")
-        
-        # Update power gauge (0-100% of limit)
-        if gpu_info.power_limit and gpu_info.power_limit > 0:
-            power_percent = (gpu_info.power_usage / gpu_info.power_limit) * 100
-            self.power_gauge.setValue(power_percent)
-        
-        # Update utilization bar
-        util_bar = self.findChild(ProgressBar, "UtilBar")
-        if util_bar:
-            util_bar.setValue(gpu_info.gpu_utilization)
+            self.memory_bar.setLabel(f"VRAM: {gpu_info.memory_used} / {gpu_info.memory_total} MiB")
+            
+        if hasattr(self, 'util_bar'):
+            self.util_bar.setValue(gpu_info.gpu_utilization)
+            
+        if hasattr(self, 'meta_label'):
+            fan_str = f"Fan: {gpu_info.fan_speed}%" if gpu_info.fan_speed is not None else "Fan: Enclosure/Passive"
+            self.meta_label.setText(f"Bus: {gpu_info.bus_id} • {gpu_info.display_mode} • {fan_str}")
 
 
 class MultiGPUCards(QWidget):

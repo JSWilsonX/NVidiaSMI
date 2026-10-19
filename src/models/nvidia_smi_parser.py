@@ -87,7 +87,9 @@ class NVIDIASMIParser:
     @staticmethod
     def _parse_gpu_header(line: str) -> dict | None:
         """Parse a single GPU header line"""
-        pattern = r'\|\s*(\d+)\s+(\S.*?)\s+(TCC|WDDM)\s*\|\s+([\da-fA-F:]+)\s+(Off|On|N/A)\s*\|\s*(\d*)\s*\|'
+        # Example line: |   0  Tesla PG500-216              TCC   | 00000000:04:00.0 Off |                    0 |
+        # Example line: |   1  NVIDIA GeForce RTX 3090      WDDM  | 00000000:0A:00.0  On |                  N/A |
+        pattern = r'\|\s*(\d+)\s+(\S.*?)\s+(TCC|WDDM)\s*\|\s+([\da-fA-F:\.]+)\s+(Off|On|N/A)\s*\|\s*(\S*)\s*\|'
         match = re.search(pattern, line)
 
         if not match:
@@ -123,44 +125,55 @@ class NVIDIASMIParser:
     def _is_details_line(line: str) -> bool:
         """Check if line is a details line"""
         return (
-            re.search(r'\d+%|\d+C|Perf|W / W', line) or
+            bool(re.search(r'\d+%|\d+C|Perf|W / W', line)) or
             'Memory-Usage' in line
         )
 
     @staticmethod
     def _parse_details_line(line: str, gpu_info: dict) -> dict:
         """Parse the details line with fan, temp, perf, power, memory, utilization"""
-        # Extract fan speed
-        fan_match = re.search(r'(\d+)%\s+', line)
-        if fan_match:
-            gpu_info['fan_speed'] = int(fan_match.group(1))
+        # Split line by '|' to separate columns safely
+        parts = [p.strip() for p in line.split('|')]
+        if len(parts) >= 4:
+            col1 = parts[1] # e.g. "N/A   29C    P0              34W / 250W" or "0%   53C    P8              41W / 350W"
+            col2 = parts[2] # e.g. "30693MiB / 32768MiB"
+            col3 = parts[3] # e.g. "0%      Default" or "N/A"
 
-        # Extract temperature
-        temp_match = re.search(r'(\d+)C\s+', line)
-        if temp_match:
-            gpu_info['temperature'] = int(temp_match.group(1))
+            # Extract fan speed from col1 if present (starts with N/A or digit + '%')
+            fan_match = re.search(r'(N/A|\d+%)', col1)
+            if fan_match:
+                fan_str = fan_match.group(1)
+                if fan_str != 'N/A' and fan_str.endswith('%'):
+                    gpu_info['fan_speed'] = int(fan_str[:-1])
+                else:
+                    gpu_info['fan_speed'] = None
 
-        # Extract performance state
-        perf_match = re.search(r'\s(P\d+)\s', line)
-        if perf_match:
-            gpu_info['performance_state'] = perf_match.group(1)
+            # Extract temperature
+            temp_match = re.search(r'(\d+)C', col1)
+            if temp_match:
+                gpu_info['temperature'] = int(temp_match.group(1))
 
-        # Extract power (usage/capacity)
-        power_match = re.search(r'(\d+(?:\.\d+)?)W\s*/\s*(\d+(?:\.\d+)?)W', line)
-        if power_match:
-            gpu_info['power_usage'] = float(power_match.group(1))
-            gpu_info['power_limit'] = float(power_match.group(2))
+            # Extract performance state
+            perf_match = re.search(r'\b(P\d+)\b', col1)
+            if perf_match:
+                gpu_info['performance_state'] = perf_match.group(1)
 
-        # Extract memory usage
-        mem_match = re.search(r'(\d+)\s*MiB\s*/\s*(\d+)\s*MiB', line)
-        if mem_match:
-            gpu_info['memory_used'] = int(mem_match.group(1))
-            gpu_info['memory_total'] = int(mem_match.group(2))
+            # Extract power (usage/capacity)
+            power_match = re.search(r'(\d+(?:\.\d+)?)W\s*/\s*(\d+(?:\.\d+)?)W', col1)
+            if power_match:
+                gpu_info['power_usage'] = float(power_match.group(1))
+                gpu_info['power_limit'] = float(power_match.group(2))
 
-        # Extract GPU utilization
-        util_match = re.search(r'(\d+)%\s+', line)
-        if util_match:
-            gpu_info['gpu_utilization'] = int(util_match.group(1))
+            # Extract memory usage from col2
+            mem_match = re.search(r'(\d+)\s*MiB\s*/\s*(\d+)\s*MiB', col2)
+            if mem_match:
+                gpu_info['memory_used'] = int(mem_match.group(1))
+                gpu_info['memory_total'] = int(mem_match.group(2))
+
+            # Extract GPU utilization from col3
+            util_match = re.search(r'(\d+)%', col3)
+            if util_match:
+                gpu_info['gpu_utilization'] = int(util_match.group(1))
 
         return gpu_info
 

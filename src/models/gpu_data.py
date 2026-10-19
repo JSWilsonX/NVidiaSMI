@@ -58,6 +58,49 @@ class GPUInfo:
         if self.power_limit is None or self.power_limit == 0:
             return 0.0
         return min((self.power_usage / self.power_limit) * 100, 100.0)
+    def get_thermal_status(self) -> dict:
+        """Get hardware-calibrated thermal status and breakpoints"""
+        temp = self.temperature if self.temperature is not None else 0
+        name_lower = self.name.lower()
+        
+        is_tesla = 'tesla' in name_lower or 'v100' in name_lower or 'pg500' in name_lower
+        
+        if is_tesla:
+            # Tesla V100 breakpoints
+            safe_limit = 83
+            throttle_limit = 87
+            max_limit = 90
+            if temp <= 45:
+                status, color = "OPTIMAL • IDLE", "#00f0ff"
+            elif temp <= 75:
+                status, color = "NORMAL • COMPUTE", "#00e676"
+            elif temp < throttle_limit:
+                status, color = "ELEVATED • WARM", "#ffab00"
+            else:
+                status, color = "THROTTLING RISK", "#ff1744"
+        else:
+            # RTX 3090 / GeForce breakpoints
+            safe_limit = 85
+            throttle_limit = 105
+            max_limit = 110
+            if temp <= 50:
+                status, color = "OPTIMAL • IDLE", "#00f0ff"
+            elif temp <= 75:
+                status, color = "NORMAL • GAMING", "#00e676"
+            elif temp < throttle_limit:
+                status, color = "HEAVY LOAD • WARM", "#ffab00"
+            else:
+                status, color = "THERMAL THROTTLE", "#ff1744"
+                
+        headroom = safe_limit - temp
+        return {
+            'status': status,
+            'color': color,
+            'headroom': headroom,
+            'safe_limit': safe_limit,
+            'throttle_limit': throttle_limit,
+            'is_tesla': is_tesla
+        }
 
 
 @dataclass

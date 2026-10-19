@@ -42,41 +42,46 @@ class GPUMonitorApp:
         print(f"Main window created: {self.main_window}")
     
     def _apply_dark_theme(self):
-        """Apply dark theme to the application"""
+        """Apply modern elegant blue frame dark theme to the application"""
         self.app.setStyleSheet("""
             QWidget {
-                background-color: #0a0a12;
-                color: #e0e0e0;
+                background-color: #070a13;
+                color: #e2e8f0;
                 font-family: 'Segoe UI', Arial, sans-serif;
                 font-size: 13px;
             }
             
             QMainWindow {
-                background-color: #0a0a12;
+                background-color: #070a13;
             }
             
             QTabWidget::pane {
-                border: 1px solid #1e1e28;
-                background-color: #13131a;
-                top: -1px;
+                border: 1px solid rgba(0, 229, 255, 0.2);
+                background-color: #070a13;
+                border-radius: 8px;
             }
             
             QTabBar::tab {
-                background-color: #1e1e28;
-                color: #b0b0c0;
-                padding: 10px 20px;
-                border-top-left-radius: 5px;
-                border-top-right-radius: 5px;
-                margin-right: 2px;
+                background-color: #0e1626;
+                color: #8892b0;
+                padding: 12px 24px;
+                font-weight: bold;
+                border-top-left-radius: 8px;
+                border-top-right-radius: 8px;
+                margin-right: 4px;
+                border: 1px solid rgba(0, 229, 255, 0.15);
+                border-bottom: none;
             }
             
             QTabBar::tab:selected {
-                background-color: #0d47a1;
-                color: #ffffff;
+                background-color: #132238;
+                color: #00d4ff;
+                border: 1px solid rgba(0, 229, 255, 0.5);
+                border-bottom: 2px solid #00d4ff;
             }
             
-            QTabBar::tab:hover {
-                background-color: #1976d2;
+            QTabBar::tab:hover:!selected {
+                background-color: #101c30;
                 color: #ffffff;
             }
         """)

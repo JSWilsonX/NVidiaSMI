@@ -73,10 +73,17 @@ class MainWindow(QMainWindow):
         
         main_layout.addWidget(self.tab_widget, 1)
         
+        # Initialize database
+        from src.models.gpu_data import GPUDatabase
+        self.db = GPUDatabase()
+
         # Initialize UI
         self._init_dashboard_tab()
         self._init_detail_tabs()
         
+        # Initial update on startup (deferred)
+        QTimer.singleShot(100, self._update_all)
+
         # Create timer for updates
         update_interval = getattr(config, 'update_interval_ms', 1000)
         self.update_timer = QTimer()
@@ -133,9 +140,17 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(20)
         
+        # Create scroll area for GPU cards
+        from PyQt6.QtWidgets import QScrollArea
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setStyleSheet("QScrollArea { border: none; background-color: transparent; }")
+        
         # Create GPU cards container
         self.gpu_cards = MultiGPUCards()
-        layout.addWidget(self.gpu_cards, alignment=Qt.AlignmentFlag.AlignCenter)
+        scroll_area.setWidget(self.gpu_cards)
+        
+        layout.addWidget(scroll_area)
         
         self.tab_widget.addTab(dashboard, "📊 Dashboard")
     
@@ -172,6 +187,65 @@ class MainWindow(QMainWindow):
         self.process_tab.update_processes(processes)
     
     def _update_all(self):
-        """Update all tabs (called by timer)"""
-        # This will be implemented when we add the data fetching logic
-        pass
+        """Update all tabs (called by timer and on startup)"""
+        try:
+            from src.models.nvidia_smi_parser import NVIDIASMIParser
+            from src.models.gpu_data import GPUInfo, ProcessInfo, HistoryPoint
+            from datetime import datetime
+
+            gpus_raw, processes_raw = NVIDIASMIParser.parse()
+            
+            gpus = []
+            for g_data in gpus_raw:
+                gpu_info = GPUInfo(
+                    gpu_id=g_data['gpu_id'],
+                    name=g_data['name'],
+                    bus_id=g_data['bus_id'],
+                    display_mode=g_data['display_mode'],
+                    fan_speed=g_data.get('fan_speed'),
+                    temperature=g_data.get('temperature'),
+                    performance_state=g_data.get('performance_state', 'N/A'),
+                    power_usage=g_data.get('power_usage'),
+                    power_limit=g_data.get('power_limit'),
+                    memory_used=g_data['memory_used'],
+                    memory_total=g_data['memory_total'],
+                    gpu_utilization=g_data.get('gpu_utilization', 0),
+                    compute_mode=g_data.get('compute_mode', 'Default'),
+                    processes=[]
+                )
+                gpus.append(gpu_info)
+                self.db.add_gpu(gpu_info)
+                
+                # Add history point
+                timestamp = datetime.now()
+                point = HistoryPoint(
+                    timestamp=timestamp,
+                    gpu_id=gpu_info.gpu_id,
+                    values={
+                        'utilization': gpu_info.gpu_utilization,
+                        'memory_used': gpu_info.memory_used,
+                        'temperature': gpu_info.temperature if gpu_info.temperature is not None else 0,
+                        'power': gpu_info.power_usage if gpu_info.power_usage is not None else 0.0
+                    }
+                )
+                self.db.add_history_point(point)
+
+            processes = []
+            for p_data in processes_raw:
+                proc_info = ProcessInfo(
+                    gpu_id=p_data['gpu_id'],
+                    pid=p_data['pid'],
+                    process_type=p_data['process_type'],
+                    process_name=p_data['process_name'],
+                    memory_usage=p_data.get('memory_usage')
+                )
+                processes.append(proc_info)
+
+            self.update_gpus(gpus)
+            self.update_processes(processes)
+            
+            if hasattr(self, 'monitoring_tab') and hasattr(self.db, 'history'):
+                self.monitoring_tab.update_data(self.db.history, self.db.gpus)
+                
+        except Exception as e:
+            print(f"Error updating GPU data: {e}")
