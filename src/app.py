@@ -89,7 +89,13 @@ class GPUMonitorApp:
     def _load_config(self):
         """Load application configuration"""
         import json
-        config_path = 'app_config.json'
+        import os
+        # Anchor to the project root (directory containing src/) so the app
+        # finds its config regardless of the current working directory.
+        config_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'app_config.json'
+        )
         
         try:
             with open(config_path, 'r') as f:

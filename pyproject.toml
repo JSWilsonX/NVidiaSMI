@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nv-gpu-monitor"
+version = "0.1.0"
+description = "NVIDIA GPU Monitor - desktop app to monitor NVIDIA GPU status"
+requires-python = ">=3.9"
+dependencies = [
+    "PyQt6>=6.5.0",
+    "matplotlib>=3.7.0",
+    "psutil>=5.9.0",
+    "numpy>=1.24.0",
+]
+
+[project.scripts]
+gpu-monitor = "main:main"
+
+[tool.setuptools]
+py-modules = ["main"]
+packages = [
+    "src",
+    "src.models",
+    "src.ui",
+    "src.ui.widgets",
+    "src.utils",
+]
