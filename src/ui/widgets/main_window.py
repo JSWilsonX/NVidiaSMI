@@ -24,6 +24,7 @@ class MainWindow(QMainWindow):
         app_name = getattr(config, 'app_name', 'NVIDIA GPU Monitor')
         self.setWindowTitle(app_name)
         self.setMinimumSize(1000, 700)
+        self.resize(1200, 900)
         
         # Create central widget
         central_widget = QWidget()

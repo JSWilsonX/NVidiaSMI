@@ -25,12 +25,6 @@ def main():
         
         if result.returncode == 0:
             print(f"NVIDIA-SMI found: {stdout_str.split(chr(10))[0] if stdout_str else ''}")
-            
-            # Parse and display the raw output
-            lines = stdout_str.split('\n')
-            print("\n=== Raw nvidia-smi Output (first 20 lines) ===")
-            for i, line in enumerate(lines[:20]):
-                print(f"{i}: {line}")
         else:
             print("Warning: nvidia-smi command failed")
             
