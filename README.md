@@ -1,26 +1,27 @@
 # NVIDIA GPU Monitor
 
-A modern, elegant Windows application for monitoring NVIDIA GPU status with real-time metrics and historical data visualization.
+A modern Windows application for monitoring NVIDIA GPU status with real-time metrics, process tracking, and historical data visualization.
 
 ![Preview](preview.png)
 
 ## Features
 
-- **Dashboard View**: Real-time GPU metrics displayed in elegant gauges and progress bars
-  - Fan speed monitoring (circular gauge)
-  - Temperature tracking  
-  - Memory usage visualization (0-100% with MiB values)
-  - Power consumption monitoring
-  - GPU utilization display
+- **Dashboard view**: Real-time GPU telemetry displayed across multiple cards
+  - Fan speed, temperature, utilization, memory, and power monitoring
+  - Multi-GPU support with per-card metrics
+  - Dark themed UI with modern dashboard styling
 
-- **Process Tab**: Detailed process information showing which applications are using your GPU
+- **Processes tab**: Shows which applications are using the GPU
   - Process name and PID
   - Process type (C+G, C, G)
   - Memory usage per process
 
-- **Monitoring Tab**: Historical graphs of GPU metrics over time (requires matplotlib)
-  - Real-time line charts for utilization, memory, temperature, and power
-  - Automatic history retention with configurable points
+- **Monitoring tab**: Tracks GPU history over time
+  - Real-time charts for utilization, memory, temperature, and power
+  - Configurable history retention
+  - Requires matplotlib for chart rendering
+
+- **Package-ready project**: Includes modern Python packaging metadata via `pyproject.toml`
 
 ## Installation
 
@@ -28,111 +29,126 @@ A modern, elegant Windows application for monitoring NVIDIA GPU status with real
 # Clone or navigate to the project directory
 cd C:\Workspace\NVidiaSMI
 
-# Install dependencies
-pip install -r requirements.txt
-```
+# Install runtime dependencies
+python -m pip install -r requirements.txt
 
-Optional: For enhanced matplotlib graphs:
-```bash
-pip install matplotlib>=3.7.0 numpy>=1.24.0
+# Optional: install the project in editable mode for the console entry point
+python -m pip install -e .
 ```
 
 ## Usage
+
+Run the app directly from the project root:
 
 ```bash
 python main.py
 ```
 
-Or simply double-click `main.py` if Python is properly configured on your system.
+If you installed the package in editable mode, you can also use the command-line entry point:
+
+```bash
+gpu-monitor
+```
 
 ## Configuration
 
-Edit `app_config.json` to customize:
+Edit `app_config.json` to customize the app behavior and styling:
 
-- Update interval (default: 1000ms)
-- Theme colors
-- History retention points
+- `app_name`
+- `update_interval_ms`
+- `history_points`
+- theme colors for the dark dashboard UI
 
-Example configuration:
+Example:
+
 ```json
 {
-    "update_interval_ms": 1000,
-    "history_points": 300,
-    "theme": {
-        "primary_color": "#00d4ff",
-        "bg_color": "#0a0a12"
-    }
+  "app_name": "NVIDIA GPU Monitor",
+  "update_interval_ms": 1000,
+  "history_points": 300,
+  "theme": {
+    "primary_color": "#00d4ff",
+    "secondary_color": "#7b2cbf",
+    "bg_color": "#0a0a12",
+    "panel_bg": "#13131a",
+    "text_color": "#e0e0e0",
+    "danger_color": "#ff4757",
+    "warning_color": "#ffa502",
+    "success_color": "#2ed573"
+  }
 }
 ```
 
 ## Testing
 
-Run the test suite to verify the application works correctly:
+Run the project test suite with either of the following:
 
 ```bash
-# Install pytest if not already installed
-pip install pytest
-
-# Run all tests
 python run_tests.py
-
-# Or use pytest directly
-pytest tests/ -v
-
-# Run specific test file
-pytest tests/models_test.py -v
 ```
 
-The test suite includes:
-- **Unit Tests**: 32 passing tests covering models, parser, and UI components
-- **Integration Tests**: End-to-end data flow verification
-- **Widget Tests**: GUI component functionality checks
+or:
+
+```bash
+pytest tests/ -v
+```
+
+The test suite covers app startup, parser logic, model behavior, widget rendering, and integration flow.
 
 ## Requirements
 
 - Windows operating system
-- NVIDIA GPU with drivers installed
-- Python 3.8+
-- nvidia-smi command-line tool (included with NVIDIA drivers)
+- NVIDIA GPU with current drivers installed
+- Python 3.9+
+- `nvidia-smi` command-line tool (included with NVIDIA drivers)
 
 ## Project Structure
 
-```
+```text
 NVidiaSMI/
 ├── src/
-│   ├── models/           # Data models and parser
+│   ├── models/
 │   │   ├── gpu_data.py
 │   │   └── nvidia_smi_parser.py
-│   ├── utils/            # Utility functions
-│   │   ├── config.py
-│   │   └── helpers.py
 │   ├── ui/
-│   │   ├── widgets/      # UI components
+│   │   ├── widgets/
 │   │   │   ├── gauges.py
 │   │   │   ├── progress_bar.py
 │   │   │   ├── gpu_card.py
 │   │   │   ├── tabs.py
 │   │   │   └── main_window.py
 │   │   └── __init__.py
-│   ├── app.py            # Main application logic
+│   ├── utils/
+│   │   ├── config.py
+│   │   └── helpers.py
+│   ├── app.py
 │   └── __init__.py
-├── tests/                # Test suite
-│   ├── models_test.py    # Data model tests
-│   ├── parser_test.py    # Parser tests
-│   ├── widgets_test.py   # UI widget tests
-│   ├── integration_test.py  # Integration tests
+├── tests/
+│   ├── app_test.py
+│   ├── integration_test.py
+│   ├── models_test.py
+│   ├── parser_test.py
+│   ├── widgets_test.py
 │   └── __init__.py
-├── main.py               # Application entry point
-├── requirements.txt      # Python dependencies
-└── app_config.json       # Application configuration
+├── assets/
+│   ├── icon.ico
+│   └── icon.png
+├── app_config.json
+├── main.py
+├── pyproject.toml
+├── requirements.txt
+├── run_tests.py
+├── README.md
+└── preview.png
 ```
 
 ## License
 
-MIT License - Feel free to use and modify as needed.
+MIT License. Feel free to use and modify the project as needed.
 
 ## Acknowledgments
 
-- Uses nvidia-smi for GPU data collection
-- Built with PyQt6 for modern UI
+- Uses `nvidia-smi` for GPU data collection
+- Built with PyQt6 for the desktop UI
+- Uses matplotlib for historical monitoring charts
 - Test suite powered by pytest
