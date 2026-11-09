@@ -3,7 +3,7 @@ Main application window
 """
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTabWidget, QGraphicsDropShadowEffect
+    QTabWidget, QGraphicsDropShadowEffect, QComboBox
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont
@@ -76,7 +76,10 @@ class MainWindow(QMainWindow):
         
         # Initialize database
         from src.models.gpu_data import GPUDatabase
-        self.db = GPUDatabase()
+        history_minutes = getattr(config, 'history_minutes', 30)
+        points_per_minute = int(60000 / getattr(config, 'update_interval_ms', 1000))
+        max_history_points = history_minutes * points_per_minute
+        self.db = GPUDatabase(max_history_points=max_history_points)
 
         # Initialize UI
         self._init_dashboard_tab()
@@ -127,6 +130,48 @@ class MainWindow(QMainWindow):
         """)
         
         layout.addWidget(title_label)
+        
+        # History selection dropdown
+        self.history_selector = QComboBox()
+        self.history_selector.addItems(["5 minutes", "15 minutes", "30 minutes", "60 minutes"])
+        self.history_selector.setCurrentText("30 minutes")
+        self.history_selector.setStyleSheet("""
+            QComboBox {
+                background-color: #1a1a2e;
+                color: #00d4ff;
+                border: 1px solid #3a3a4a;
+                border-radius: 5px;
+                padding: 5px 15px;
+                font-size: 12px;
+                min-width: 100px;
+            }
+            QComboBox:hover {
+                border-color: #00d4ff;
+            }
+            QComboBox::drop-down {
+                background-color: #1a1a2e;
+                border-left: 1px solid #3a3a4a;
+                border-top-right-radius: 5px;
+                border-bottom-right-radius: 5px;
+                padding-right: 10px;
+            }
+            QComboBox::down-arrow {
+                image: none;
+                border-left: 5px solid transparent;
+                border-right: 5px solid transparent;
+                border-top: 6px solid #8892b0;
+            }
+            QComboBox QAbstractItemView {
+                background-color: #1a1a2e;
+                color: #e2e8f0;
+                selection-background-color: #00d4ff;
+                selection-color: #ffffff;
+            }
+        """)
+        self.history_selector.currentIndexChanged.connect(self._on_history_change)
+        
+        layout.addWidget(self.history_selector)
+        
         layout.addStretch()
         layout.addWidget(version_label)
         
@@ -250,3 +295,29 @@ class MainWindow(QMainWindow):
                 
         except Exception as e:
             print(f"Error updating GPU data: {e}")
+
+    def _on_history_change(self):
+        """Handle history selection change and update database max points"""
+        selected_text = self.history_selector.currentText()
+        minutes_map = {
+            "5 minutes": 5,
+            "15 minutes": 15,
+            "30 minutes": 30,
+            "60 minutes": 60
+        }
+        history_minutes = minutes_map.get(selected_text, 30)
+
+        # Calculate points per minute based on update interval
+        update_interval = getattr(self._config, 'update_interval_ms', 1000)
+        points_per_minute = int(60000 / update_interval)
+        max_history_points = history_minutes * points_per_minute
+
+        self.db.max_history_points = max_history_points
+
+        # Clear and reload history with new limit
+        if len(self.db.history) > max_history_points:
+            self.db.history = self.db.history[-max_history_points:]
+        
+        # Refresh monitoring tab data
+        if hasattr(self, 'monitoring_tab'):
+            self.monitoring_tab.update_data(self.db.history, self.db.gpus)

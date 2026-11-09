@@ -114,10 +114,10 @@ class HistoryPoint:
 class GPUDatabase:
     """Manages GPU data and history"""
 
-    def __init__(self):
+    def __init__(self, max_history_points=300):
         self.gpus = []
         self.history = []
-        self.max_history_points = 300
+        self.max_history_points = max_history_points
 
     def add_gpu(self, gpu: GPUInfo):
         """Add or update a GPU"""
@@ -132,3 +132,4 @@ class GPUDatabase:
         # Keep only the most recent points
         if len(self.history) > self.max_history_points:
             self.history = self.history[-self.max_history_points:]
+

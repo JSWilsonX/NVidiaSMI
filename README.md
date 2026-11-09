@@ -18,7 +18,7 @@ A modern Windows application for monitoring NVIDIA GPU status with real-time met
 
 - **Monitoring tab**: Tracks GPU history over time
   - Real-time charts for utilization, memory, temperature, and power
-  - Configurable history retention
+  - Configurable history retention (5, 15, 30, or 60 minutes via header dropdown)
   - Requires matplotlib for chart rendering
 
 - **Package-ready project**: Includes modern Python packaging metadata via `pyproject.toml`
@@ -56,7 +56,7 @@ Edit `app_config.json` to customize the app behavior and styling:
 
 - `app_name`
 - `update_interval_ms`
-- `history_points`
+- `history_minutes` (5, 15, 30, or 60 minutes)
 - theme colors for the dark dashboard UI
 
 Example:
@@ -65,7 +65,7 @@ Example:
 {
   "app_name": "NVIDIA GPU Monitor",
   "update_interval_ms": 1000,
-  "history_points": 300,
+  "history_minutes": 30,
   "theme": {
     "primary_color": "#00d4ff",
     "secondary_color": "#7b2cbf",

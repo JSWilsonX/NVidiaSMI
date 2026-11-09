@@ -1,7 +1,6 @@
 {
   "app_name": "NVIDIA GPU Monitor",
   "update_interval_ms": 1000,
-  "history_points": 300,
   "theme": {
     "primary_color": "#00d4ff",
     "secondary_color": "#7b2cbf",
@@ -11,5 +10,6 @@
     "danger_color": "#ff4757",
     "warning_color": "#ffa502",
     "success_color": "#2ed573"
-  }
+  },
+  "history_minutes": 30
 }

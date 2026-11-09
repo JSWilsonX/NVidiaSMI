@@ -18,7 +18,7 @@ class Config:
     def __init__(self):
         self.app_name = "NVIDIA GPU Monitor"
         self.update_interval_ms = 1000
-        self.max_history_points = 300
+        self.history_minutes = 30
 
 
 class GPUMonitorApp:
