@@ -23,6 +23,7 @@ try:
     
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
     from matplotlib.figure import Figure
+    from matplotlib.lines import Line2D
     
     MATPLOTLIB_AVAILABLE = True
 except ImportError:
@@ -302,9 +303,11 @@ class MonitoringTab(QWidget):
             
         # Map GPU names
         gpu_names = {}
+        gpu_max_operating_temps = {}
         if gpus:
             for g in gpus:
                 gpu_names[g.gpu_id] = f"GPU {g.gpu_id}: {g.name}"
+                gpu_max_operating_temps[g.gpu_id] = getattr(g, 'max_operating_temp', None)
                 
         # Distinct high-contrast cyber color palette per GPU
         gpu_colors = ['#00e5ff', '#ff6b35', '#00e676', '#d946ef', '#ffb703', '#3b82f6']
@@ -322,9 +325,11 @@ class MonitoringTab(QWidget):
                 ax = canvas.ax
                 
                 ax.clear()
+                canvas.fig.subplots_adjust(top=0.78, bottom=0.16, left=0.12, right=0.96)
                 
                 max_len = 0
                 all_y_values = []
+                temperature_gpu_entries = []
                 
                 for gpu_id, g_pts in sorted(by_gpu.items()):
                     if not g_pts:
@@ -356,9 +361,26 @@ class MonitoringTab(QWidget):
                         base_name = gpu_names.get(gpu_id, f"GPU {gpu_id}")
                         label = f"{base_name} (Max: {max_str})"
                         
-                        ax.plot(x_values, y_values, color=color, linewidth=2, label=label, alpha=0.9)
+                        gpu_line, = ax.plot(
+                            x_values,
+                            y_values,
+                            color=color,
+                            linewidth=2,
+                            label=label,
+                            alpha=0.9
+                        )
 
                         if val_key == 'temperature':
+                            temperature_title_handle = Line2D(
+                                [],
+                                [],
+                                linestyle='none',
+                                marker='none'
+                            )
+                            temperature_entries = [
+                                (temperature_title_handle, base_name),
+                                (gpu_line, f"Temp: {all_time_max:.0f} °C")
+                            ]
                             memory_y_values = [
                                 p.values.get('memory_temperature', 0) for p in g_pts
                                 if p.values.get('memory_temperature', 0) is not None
@@ -370,24 +392,49 @@ class MonitoringTab(QWidget):
                                     if p.values.get('memory_temperature', 0) not in (None, 0)
                                 ]
                                 memory_peak = max(memory_y_values)
-                                memory_label = f"{base_name} Mem (Max: {memory_peak:.0f} °C)"
-                                ax.plot(
+                                memory_line, = ax.plot(
                                     memory_x_values,
                                     memory_y_values,
                                     color=color,
                                     linewidth=2,
-                                    linestyle='--',
-                                    label=memory_label,
+                                    linestyle=':',
+                                    label=f"Mem Temp (Max: {memory_peak:.0f} °C)",
                                     alpha=0.9
                                 )
+                                temperature_entries.append(
+                                    (memory_line, f"Mem Temp: {memory_peak:.0f} °C")
+                                )
                                 all_y_values.extend(memory_y_values)
-                
-                # Temperature reference lines for hardware breakpoints
-                if val_key == 'temperature':
-                    ax.axhline(83, color='#ffab00', linestyle='--', alpha=0.6, linewidth=1, label='V100 Safe (83°C)')
-                    ax.axhline(85, color='#00e5ff', linestyle='--', alpha=0.6, linewidth=1, label='3090 Safe (85°C)')
-                    ax.axhline(105, color='#ff1744', linestyle=':', alpha=0.5, linewidth=1, label='Throttle (105°C)')
-                
+                            else:
+                                temperature_entries.append(
+                                    (
+                                        Line2D([], [], linestyle='none', marker='none'),
+                                        "Mem Temp: N/A"
+                                    )
+                                )
+                            max_operating_temp = gpu_max_operating_temps.get(gpu_id)
+                            if max_operating_temp is not None:
+                                safe_line = ax.axhline(
+                                    max_operating_temp,
+                                    color=color,
+                                    linestyle='--',
+                                    linewidth=1.5,
+                                    alpha=0.9
+                                )
+                                temperature_entries.append(
+                                    (
+                                        safe_line,
+                                        f"Safe: {max_operating_temp} °C"
+                                    )
+                                )
+                            else:
+                                temperature_entries.append(
+                                    (
+                                        Line2D([], [], linestyle='none', marker='none'),
+                                        "Safe: N/A"
+                                    )
+                                )
+                            temperature_gpu_entries.append(temperature_entries)
                 # Configure axes styling
                 ax.set_facecolor('#070a13')
                 ax.spines['bottom'].set_color('#1e293b')
@@ -412,11 +459,48 @@ class MonitoringTab(QWidget):
                     
                 ax.set_xlabel('Elapsed Ticks', color='#8892b0', fontsize=10)
                 ax.set_ylabel(ylabel, color='#8892b0', fontsize=10)
-                ax.set_title(title, fontsize=12, color='#ffffff', fontweight='bold', pad=10)
                 
                 # Legend
-                ax.legend(loc='upper left', facecolor='#0e1626', edgecolor='#00e5ff', 
-                          labelcolor='#e2e8f0', fontsize=8, framealpha=0.85)
+                if val_key == 'temperature':
+                        # One row per GPU: transpose the per-GPU entry lists
+                        # (name, Temp, Mem Temp, Safe) into column-major order
+                        # so that ncol=4 renders each GPU as a single row.
+                        legend_handles = []
+                        legend_labels = []
+                        for col in range(4):
+                            for entry in temperature_gpu_entries:
+                                handle, label = entry[col]
+                                legend_handles.append(handle)
+                                legend_labels.append(label)
+
+                        ax.legend(
+                            legend_handles,
+                            legend_labels,
+                            loc='lower center',
+                            bbox_to_anchor=(0.5, 1.06),
+                            ncol=4,
+                            facecolor='#0e1626',
+                            edgecolor='#00e5ff',
+                            labelcolor='#e2e8f0',
+                            fontsize=8,
+                            framealpha=0.85,
+                            borderaxespad=0,
+                            columnspacing=0.3,
+                            handlelength=1.0,
+                            handletextpad=0.3
+                        )
+                else:
+                    ax.legend(
+                        loc='lower center',
+                        bbox_to_anchor=(0.5, 1.06),
+                        facecolor='#0e1626',
+                        edgecolor='#00e5ff',
+                        labelcolor='#e2e8f0',
+                        fontsize=8,
+                        framealpha=0.85,
+                        borderaxespad=0,
+                        columnspacing=1.5
+                    )
                 
                 canvas.draw()
     

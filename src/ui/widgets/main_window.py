@@ -254,6 +254,7 @@ class MainWindow(QMainWindow):
                     fan_speed=g_data.get('fan_speed'),
                     temperature=g_data.get('temperature'),
                     memory_temperature=g_data.get('memory_temperature'),
+                    max_operating_temp=g_data.get('max_operating_temp'),
                     performance_state=g_data.get('performance_state', 'N/A'),
                     power_usage=g_data.get('power_usage'),
                     power_limit=g_data.get('power_limit'),

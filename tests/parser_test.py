@@ -135,6 +135,8 @@ class TestNVIDIASMIParser:
         assert gpus[1]['gpu_id'] == 1
         assert "RTX 3090" in gpus[1]['name']
         assert gpus[1]['memory_temperature'] == 58
+        assert gpus[0]['max_operating_temp'] == 83
+        assert gpus[1]['max_operating_temp'] == 93
 
     def test_parse_full_output(self):
         """Test complete parsing of nvidia-smi output"""

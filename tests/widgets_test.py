@@ -199,6 +199,72 @@ class TestProcessTab:
 class TestMonitoringTab:
     """Test MonitoringTab widget"""
 
-    def test_monitoring_tab_creation_without_matplotlib(self):
-        """Test monitoring tab with matplotlib not installed"""
-        pytest.skip("Skipping matplotlib GUI test in headless environment")
+    def test_graph_titles_removed_and_legends_moved_above_axes(self):
+        """Test that graph titles are removed and legends use the title area"""
+        from types import SimpleNamespace
+
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication([])
+
+        from src.ui.widgets.tabs import MATPLOTLIB_AVAILABLE, MonitoringTab
+        if not MATPLOTLIB_AVAILABLE:
+            pytest.skip("Matplotlib is not available")
+
+        tab = MonitoringTab()
+        gpu = SimpleNamespace(gpu_id=0, name='Test GPU', max_operating_temp=83)
+        gpu2 = SimpleNamespace(gpu_id=1, name='Second GPU', max_operating_temp=93)
+        history = [
+            SimpleNamespace(
+                gpu_id=0,
+                values={
+                    'utilization': 25,
+                    'memory_used': 1024,
+                    'temperature': 45,
+                    'memory_temperature': 40,
+                    'power': 75
+                }
+            ),
+            SimpleNamespace(
+                gpu_id=1,
+                values={
+                    'utilization': 35,
+                    'memory_used': 2048,
+                    'temperature': 55,
+                    'memory_temperature': 50,
+                    'power': 85
+                }
+            )
+        ]
+
+        tab.update_data(history, [gpu, gpu2])
+
+        for index, canvas in enumerate(tab._canvases):
+            assert canvas.ax.get_title() == ''
+            legend = canvas.ax.get_legend()
+            assert canvas.fig.subplotpars.top == 0.78
+
+            if index in (0, 1, 3):
+                assert legend is not None
+                assert legend._loc == 8
+                assert legend.get_bbox_to_anchor()._bbox.y1 == 1.06
+                assert legend._ncols == 1
+
+            if index == 2:
+                assert legend is not None
+                assert legend._ncols == 4
+                assert len(canvas.ax.lines) >= 4
+                # One row per GPU: legend texts must be in column-major order
+                # so each rendered row is GPU name | Temp | Mem Temp | Safe
+                all_temperature_text = [text.get_text() for text in legend.get_texts()]
+                assert all_temperature_text == [
+                    'GPU 0: Test GPU',
+                    'GPU 1: Second GPU',
+                    'Temp: 45 °C',
+                    'Temp: 55 °C',
+                    'Mem Temp: 40 °C',
+                    'Mem Temp: 50 °C',
+                    'Safe: 83 °C',
+                    'Safe: 93 °C',
+                ]

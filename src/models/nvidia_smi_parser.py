@@ -3,6 +3,7 @@ Parser for nvidia-smi command output
 """
 import subprocess
 import re
+import xml.etree.ElementTree as ET
 from src.models.nvapi_thermal import get_nvapi_memory_temperatures
 
 
@@ -67,6 +68,57 @@ class NVIDIASMIParser:
         except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
             return {}
 
+    @staticmethod
+    def get_max_operating_temperatures() -> dict[int, int]:
+        """Get NVIDIA GPU max operating temperatures via NVML query."""
+        try:
+            detailed = subprocess.run(
+                ['nvidia-smi', '-q', '-x'],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            if detailed.returncode == 0:
+                root = ET.fromstring(detailed.stdout)
+                temperatures = {}
+                for gpu_id, gpu in enumerate(root.findall('gpu')):
+                    temperature_node = gpu.find('./temperature/gpu_temp_max_gpu_threshold')
+                    if temperature_node is None or temperature_node.text is None:
+                        continue
+                    match = re.search(r'(\d+(?:\.\d+)?)', temperature_node.text)
+                    if match:
+                        temperatures[gpu_id] = int(float(match.group(1)))
+                if temperatures:
+                    return temperatures
+
+            result = subprocess.run(
+                [
+                    'nvidia-smi',
+                    '--query-gpu=index,temperature.gpu.tlimit',
+                    '--format=csv,noheader,nounits'
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            if result.returncode != 0:
+                return {}
+
+            temperatures = {}
+            for line in result.stdout.splitlines():
+                parts = [part.strip() for part in line.split(',', 1)]
+                if len(parts) != 2:
+                    continue
+                try:
+                    gpu_id = int(parts[0])
+                    temperature = int(float(parts[1]))
+                    temperatures[gpu_id] = temperature
+                except (ValueError, TypeError):
+                    continue
+            return temperatures
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError, ET.ParseError):
+            return {}
+
     @classmethod
     def parse(cls) -> tuple:
         """Parse the complete nvidia-smi output"""
@@ -104,6 +156,7 @@ class NVIDIASMIParser:
             i += 1
 
         nvml_temperatures = cls.get_memory_temperatures()
+        max_operating_temperatures = cls.get_max_operating_temperatures()
         gpu_names = {gpu['gpu_id']: gpu['name'] for gpu in gpus}
         gpu_bus_ids = {gpu['gpu_id']: gpu['bus_id'] for gpu in gpus}
         nvapi_temperatures = get_nvapi_memory_temperatures(gpu_names, gpu_bus_ids)
@@ -114,6 +167,7 @@ class NVIDIASMIParser:
                 nvapi_temperatures.get(gpu_id)
                 or nvml_temperatures.get(gpu_id)
             )
+            gpu['max_operating_temp'] = max_operating_temperatures.get(gpu_id)
 
         # NvAPI may not expose an adapter handle for every nvidia-smi GPU.
         # For identical GPUs, use the only matching NvAPI result as a fallback.
@@ -168,6 +222,7 @@ class NVIDIASMIParser:
                 'fan_speed': None,
                 'temperature': None,
                 'memory_temperature': None,
+                'max_operating_temp': None,
                 'performance_state': 'N/A',
                 'power_usage': None,
                 'power_limit': None,
@@ -299,6 +354,7 @@ class NVIDIASMIParser:
                 'fan_speed': 0,
                 'temperature': 35,
                 'memory_temperature': 42,
+                'max_operating_temp': 83,
                 'performance_state': 'P0',
                 'power_usage': 21.0,
                 'power_limit': 250.0,
@@ -316,6 +372,7 @@ class NVIDIASMIParser:
                 'fan_speed': 0,
                 'temperature': 46,
                 'memory_temperature': 58,
+                'max_operating_temp': 93,
                 'performance_state': 'P0',
                 'power_usage': 45.0,
                 'power_limit': 350.0,

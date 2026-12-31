@@ -33,6 +33,7 @@ class GPUInfo:
     gpu_utilization: int  # percentage
     compute_mode: str
     memory_temperature: Optional[int] = None  # Memory/junction Celsius
+    max_operating_temp: Optional[int] = None  # NVIDIA Max Operating Temperature
     processes: List[ProcessInfo] = field(default_factory=list)
 
     def get_fan_gauge_value(self) -> float:
