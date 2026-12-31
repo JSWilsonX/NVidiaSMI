@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nv-gpu-monitor"
+# Keep in sync with __version__ in src/app.py
 version = "0.1.0"
 description = "NVIDIA GPU Monitor - desktop app to monitor NVIDIA GPU status"
 requires-python = ">=3.9"

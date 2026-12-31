@@ -3,6 +3,7 @@ NVIDIA GPU Monitor Application
 A desktop application to monitor NVIDIA GPU status with elegant dashboard UI
 """
 
+import os
 import sys
 
 from PyQt6.QtWidgets import (
@@ -10,7 +11,10 @@ from PyQt6.QtWidgets import (
     QLabel, QPushButton, QTabWidget, QGraphicsDropShadowEffect
 )
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QIcon
+
+# Keep in sync with [project] version in pyproject.toml
+__version__ = "0.1.0"
 
 
 class Config:
@@ -30,9 +34,12 @@ class GPUMonitorApp:
         # tests); creating a second one corrupts Qt's teardown and crashes the
         # process with an access violation.
         self.app = QApplication.instance() or QApplication(sys.argv)
-        
+
         # Apply dark theme stylesheets
         self._apply_dark_theme()
+
+        # Set the application window icon (optional polish; never fatal)
+        self._set_window_icon()
         
         # Load configuration
         self._config = self._load_config()
@@ -89,17 +96,29 @@ class GPUMonitorApp:
             }
         """)
     
+    def _project_root(self) -> str:
+        """Directory containing src/ (project root), regardless of CWD."""
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def _set_window_icon(self):
+        """Set the application window icon from assets/icon.ico if present."""
+        icon_path = os.path.join(self._project_root(), 'assets', 'icon.ico')
+        if not os.path.exists(icon_path):
+            return
+        try:
+            icon = QIcon(icon_path)
+            if not icon.isNull():
+                self.app.setWindowIcon(icon)
+        except Exception as e:
+            print(f"Warning: Could not load window icon: {e}")
+
     def _load_config(self):
         """Load application configuration"""
         import json
-        import os
         # Anchor to the project root (directory containing src/) so the app
         # finds its config regardless of the current working directory.
-        config_path = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            'app_config.json'
-        )
-        
+        config_path = os.path.join(self._project_root(), 'app_config.json')
+
         try:
             with open(config_path, 'r') as f:
                 data = json.load(f)

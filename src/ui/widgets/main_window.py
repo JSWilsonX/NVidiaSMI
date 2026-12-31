@@ -2,13 +2,12 @@
 Main application window
 """
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTabWidget, QGraphicsDropShadowEffect, QComboBox
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QTabWidget, QComboBox
 )
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtCore import QTimer
 
-from .gpu_card import GPUCard, MultiGPUCards
+from .gpu_card import MultiGPUCards
 from .tabs import ProcessTab, MonitoringTab
 
 
@@ -128,7 +127,8 @@ class MainWindow(QMainWindow):
         """)
         
         # Version info
-        version_label = QLabel("v1.0.0 | NVIDIA-SMI")
+        from src.app import __version__
+        version_label = QLabel(f"v{__version__} | NVIDIA-SMI")
         version_label.setStyleSheet("""
             QLabel {
                 font-size: 12px;
@@ -218,22 +218,8 @@ class MainWindow(QMainWindow):
         self.tab_widget.addTab(self.monitoring_tab, "📈  Monitoring")
     
     def update_gpus(self, gpus):
-        """Update GPU cards with new data"""
-        if not gpus:
-            return
-        
-        # Create cards if they don't exist yet
-        if not self.gpu_cards.cards:
-            for i in range(len(gpus)):
-                card = GPUCard(i)
-                self.gpu_cards.layout().addWidget(card)
-                self.gpu_cards.cards.append(card)
-        
-        # Update all cards with current GPU info
-        for i, gpu in enumerate(gpus):
-            if i < len(self.gpu_cards.cards):
-                self.gpu_cards.cards[i].set_gpu_name(gpu.name)
-                self.gpu_cards.cards[i].update_metrics(gpu)
+        """Update GPU cards with new data (creates or removes cards to match)"""
+        self.gpu_cards.set_gpus(gpus)
     
     def update_processes(self, processes):
         """Update process tab with new data"""
