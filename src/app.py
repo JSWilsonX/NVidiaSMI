@@ -26,7 +26,10 @@ class GPUMonitorApp:
     
     def __init__(self):
         print("Initializing GPUMonitorApp...")
-        self.app = QApplication(sys.argv)
+        # Reuse an existing QApplication when one is already running (e.g. in
+        # tests); creating a second one corrupts Qt's teardown and crashes the
+        # process with an access violation.
+        self.app = QApplication.instance() or QApplication(sys.argv)
         
         # Apply dark theme stylesheets
         self._apply_dark_theme()

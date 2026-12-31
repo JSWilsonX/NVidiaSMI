@@ -6,6 +6,5 @@ PyQt6>=6.5.0
 # For matplotlib graphs (recommended)
 matplotlib>=3.7.0
 
-# Additional utilities
-psutil>=5.9.0
-numpy>=1.24.0
+# Development / testing
+pytest>=7.0

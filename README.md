@@ -2,8 +2,6 @@
 
 A modern Windows application for monitoring NVIDIA GPU status with real-time metrics, process tracking, and historical data visualization.
 
-![Preview](preview.png)
-
 ## Features
 
 - **Monitoring tab** (default view on launch): Tracks GPU history over time
@@ -27,7 +25,7 @@ A modern Windows application for monitoring NVIDIA GPU status with real-time met
 
 ```bash
 # Clone or navigate to the project directory
-cd C:\Workspace\NVidiaSMI
+cd NVidiaSMI
 
 # Install runtime dependencies
 python -m pip install -r requirements.txt
@@ -111,7 +109,8 @@ NVidiaSMI/
 ├── src/
 │   ├── models/
 │   │   ├── gpu_data.py
-│   │   └── nvidia_smi_parser.py
+│   │   ├── nvidia_smi_parser.py
+│   │   └── nvapi_thermal.py
 │   ├── ui/
 │   │   ├── widgets/
 │   │   │   ├── gauges.py
@@ -129,6 +128,7 @@ NVidiaSMI/
 │   ├── app_test.py
 │   ├── integration_test.py
 │   ├── models_test.py
+│   ├── nvapi_thermal_test.py
 │   ├── parser_test.py
 │   ├── widgets_test.py
 │   └── __init__.py
@@ -140,8 +140,8 @@ NVidiaSMI/
 ├── pyproject.toml
 ├── requirements.txt
 ├── run_tests.py
-├── README.md
-└── preview.png
+├── LICENSE
+└── README.md
 ```
 
 ## License

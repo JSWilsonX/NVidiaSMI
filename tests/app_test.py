@@ -12,14 +12,14 @@ class TestConfig:
     def test_config_default_values(self):
         """Test that config has default values"""
         config = Config()
-        
+
         assert hasattr(config, 'app_name')
         assert hasattr(config, 'update_interval_ms')
-        assert hasattr(config, 'max_history_points')
-        
+        assert hasattr(config, 'history_minutes')
+
         assert config.app_name == "NVIDIA GPU Monitor"
         assert config.update_interval_ms == 1000
-        assert config.max_history_points == 300
+        assert config.history_minutes == 30
     
     def test_config_custom_values(self):
         """Test that config can be customized"""
@@ -33,22 +33,22 @@ class TestConfig:
         
         assert config.app_name == "Custom Monitor"
         assert config.update_interval_ms == 500
-        assert config.max_history_points == 300  # Default
+        assert config.history_minutes == 30  # Default
     
     def test_config_from_dict(self):
         """Test that config can be created from dict"""
         data = {
             'app_name': 'My GPU Monitor',
             'update_interval_ms': 2000,
-            'max_history_points': 500
+            'history_minutes': 60
         }
-        
+
         config = Config()
         config.__dict__.update(data)
-        
+
         assert config.app_name == "My GPU Monitor"
         assert config.update_interval_ms == 2000
-        assert config.max_history_points == 500
+        assert config.history_minutes == 60
     
     def test_config_has_getattr_support(self):
         """Test that config can use getattr with defaults"""

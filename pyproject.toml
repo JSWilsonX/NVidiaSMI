@@ -7,11 +7,16 @@ name = "nv-gpu-monitor"
 version = "0.1.0"
 description = "NVIDIA GPU Monitor - desktop app to monitor NVIDIA GPU status"
 requires-python = ">=3.9"
+license = { text = "MIT" }
+readme = "README.md"
 dependencies = [
     "PyQt6>=6.5.0",
     "matplotlib>=3.7.0",
-    "psutil>=5.9.0",
-    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
 ]
 
 [project.scripts]
@@ -26,3 +31,6 @@ packages = [
     "src.ui.widgets",
     "src.utils",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

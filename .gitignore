@@ -45,6 +45,11 @@ Thumbs.db
 *.pyc
 __pycache__/
 
+# Test / coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Data files (history)
 data/*.json
 
