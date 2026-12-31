@@ -2,6 +2,8 @@
 
 A modern Windows application for monitoring NVIDIA GPU status with real-time metrics, process tracking, and historical data visualization.
 
+![Preview](preview.png)
+
 ## Features
 
 - **Monitoring tab** (default view on launch): Tracks GPU history over time
@@ -113,15 +115,11 @@ NVidiaSMI/
 │   │   └── nvapi_thermal.py
 │   ├── ui/
 │   │   ├── widgets/
-│   │   │   ├── gauges.py
 │   │   │   ├── progress_bar.py
 │   │   │   ├── gpu_card.py
 │   │   │   ├── tabs.py
 │   │   │   └── main_window.py
 │   │   └── __init__.py
-│   ├── utils/
-│   │   ├── config.py
-│   │   └── helpers.py
 │   ├── app.py
 │   └── __init__.py
 ├── tests/
@@ -141,6 +139,7 @@ NVidiaSMI/
 ├── requirements.txt
 ├── run_tests.py
 ├── LICENSE
+├── preview.png
 └── README.md
 ```
 

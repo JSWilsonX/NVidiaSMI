@@ -9,13 +9,13 @@ class TestAppStartup:
 
     def test_config_loads(self):
         """Test that configuration loads correctly"""
-        from src.utils.config import Config
-        
+        from src.app import Config
+
         config = Config()
-        
+
         assert config.app_name is not None
         assert config.update_interval_ms > 0
-        assert config.history_points > 0
+        assert config.history_minutes > 0
 
     def test_database_initializes(self):
         """Test that database initializes correctly"""
@@ -92,7 +92,3 @@ class TestIntegration:
     def test_main_window_initializes(self):
         """Test that main window initializes without errors"""
         pytest.skip("Skipping GUI window instantiation test in headless environment")
-
-    def test_gauges_widget(self):
-        """Test gauge widget creation"""
-        pytest.skip("Skipping GUI widget test in headless environment")

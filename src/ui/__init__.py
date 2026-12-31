@@ -2,7 +2,6 @@
 UI module initialization
 """
 from .widgets import (
-    CircularGauge,
     ProgressBar,
     GPUCard,
     MultiGPUCards,
@@ -12,8 +11,7 @@ from .widgets import (
 )
 
 __all__ = [
-    'CircularGauge',
-    'ProgressBar', 
+    'ProgressBar',
     'GPUCard',
     'MultiGPUCards',
     'ProcessTab',

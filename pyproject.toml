@@ -29,7 +29,6 @@ packages = [
     "src.models",
     "src.ui",
     "src.ui.widgets",
-    "src.utils",
 ]
 
 [tool.pytest.ini_options]
