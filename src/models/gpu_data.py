@@ -32,6 +32,7 @@ class GPUInfo:
     memory_total: int  # MiB
     gpu_utilization: int  # percentage
     compute_mode: str
+    memory_temperature: Optional[int] = None  # Memory/junction Celsius
     processes: List[ProcessInfo] = field(default_factory=list)
 
     def get_fan_gauge_value(self) -> float:
@@ -108,7 +109,7 @@ class HistoryPoint:
     """Single point in the historical data"""
     timestamp: datetime
     gpu_id: int
-    values: dict  # {'utilization': int, 'memory_used': int, 'temperature': int, 'power': float}
+    values: dict  # Includes utilization, memory_used, temperature, memory_temperature, and power
 
 
 class GPUDatabase:

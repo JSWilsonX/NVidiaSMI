@@ -357,6 +357,30 @@ class MonitoringTab(QWidget):
                         label = f"{base_name} (Max: {max_str})"
                         
                         ax.plot(x_values, y_values, color=color, linewidth=2, label=label, alpha=0.9)
+
+                        if val_key == 'temperature':
+                            memory_y_values = [
+                                p.values.get('memory_temperature', 0) for p in g_pts
+                                if p.values.get('memory_temperature', 0) is not None
+                            ]
+                            memory_y_values = [value for value in memory_y_values if value > 0]
+                            if memory_y_values:
+                                memory_x_values = [
+                                    index for index, p in enumerate(g_pts)
+                                    if p.values.get('memory_temperature', 0) not in (None, 0)
+                                ]
+                                memory_peak = max(memory_y_values)
+                                memory_label = f"{base_name} Mem (Max: {memory_peak:.0f} °C)"
+                                ax.plot(
+                                    memory_x_values,
+                                    memory_y_values,
+                                    color=color,
+                                    linewidth=2,
+                                    linestyle='--',
+                                    label=memory_label,
+                                    alpha=0.9
+                                )
+                                all_y_values.extend(memory_y_values)
                 
                 # Temperature reference lines for hardware breakpoints
                 if val_key == 'temperature':

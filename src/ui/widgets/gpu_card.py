@@ -121,6 +121,9 @@ class GPUCard(QFrame):
         self.temp_headroom_label = QLabel("Headroom: --")
         self.temp_headroom_label.setStyleSheet("color: #8892b0; font-size: 11px;")
         temp_val_row.addWidget(self.temp_headroom_label)
+        self.memory_temp_label = QLabel("Mem: --")
+        self.memory_temp_label.setStyleSheet("color: #d946ef; font-size: 11px;")
+        temp_val_row.addWidget(self.memory_temp_label)
         temp_layout.addLayout(temp_val_row)
         
         self.temp_bar = ProgressBar()
@@ -232,6 +235,11 @@ class GPUCard(QFrame):
                 }}
             """)
             self.temp_headroom_label.setText(f"Headroom: +{thermal['headroom']}°C to Safe ({thermal['safe_limit']}°C)")
+
+        if gpu_info.memory_temperature is not None:
+            self.memory_temp_label.setText(f"Mem: {gpu_info.memory_temperature} °C")
+        else:
+            self.memory_temp_label.setText("Mem: N/A")
         
         if gpu_info.power_usage is not None and gpu_info.power_limit is not None and gpu_info.power_limit > 0:
             self.power_val_label.setText(f"{gpu_info.power_usage:.0f} W / {gpu_info.power_limit:.0f} W")

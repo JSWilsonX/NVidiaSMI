@@ -3,6 +3,7 @@ Parser for nvidia-smi command output
 """
 import subprocess
 import re
+from src.models.nvapi_thermal import get_nvapi_memory_temperatures
 
 
 class NVIDIASMIParser:
@@ -33,6 +34,38 @@ class NVIDIASMIParser:
         except Exception as e:
             print(f"Exception running nvidia-smi: {e}")
             return ""
+
+    @staticmethod
+    def get_memory_temperatures() -> dict[int, int]:
+        """Get GPU memory/junction temperatures via NVML query."""
+        try:
+            result = subprocess.run(
+                [
+                    'nvidia-smi',
+                    '--query-gpu=index,temperature.memory',
+                    '--format=csv,noheader,nounits'
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            if result.returncode != 0:
+                return {}
+
+            temperatures = {}
+            for line in result.stdout.splitlines():
+                parts = [part.strip() for part in line.split(',', 1)]
+                if len(parts) != 2:
+                    continue
+                try:
+                    gpu_id = int(parts[0])
+                    temperature = int(parts[1])
+                    temperatures[gpu_id] = temperature
+                except (ValueError, TypeError):
+                    continue
+            return temperatures
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+            return {}
 
     @classmethod
     def parse(cls) -> tuple:
@@ -69,6 +102,31 @@ class NVIDIASMIParser:
                 break
 
             i += 1
+
+        nvml_temperatures = cls.get_memory_temperatures()
+        gpu_names = {gpu['gpu_id']: gpu['name'] for gpu in gpus}
+        gpu_bus_ids = {gpu['gpu_id']: gpu['bus_id'] for gpu in gpus}
+        nvapi_temperatures = get_nvapi_memory_temperatures(gpu_names, gpu_bus_ids)
+
+        for gpu in gpus:
+            gpu_id = gpu['gpu_id']
+            gpu['memory_temperature'] = (
+                nvapi_temperatures.get(gpu_id)
+                or nvml_temperatures.get(gpu_id)
+            )
+
+        # NvAPI may not expose an adapter handle for every nvidia-smi GPU.
+        # For identical GPUs, use the only matching NvAPI result as a fallback.
+        for gpu in gpus:
+            if gpu['memory_temperature'] is not None:
+                continue
+            matching_temperatures = [
+                temperature
+                for source_id, temperature in nvapi_temperatures.items()
+                if gpu_names.get(source_id, '').lower() == gpu['name'].lower()
+            ]
+            if len(matching_temperatures) == 1:
+                gpu['memory_temperature'] = matching_temperatures[0]
 
         # Assign processes to GPUs
         for proc in processes:
@@ -109,6 +167,7 @@ class NVIDIASMIParser:
                 'display_mode': display_mode,
                 'fan_speed': None,
                 'temperature': None,
+                'memory_temperature': None,
                 'performance_state': 'N/A',
                 'power_usage': None,
                 'power_limit': None,
@@ -239,6 +298,7 @@ class NVIDIASMIParser:
                 'display_mode': 'Off',
                 'fan_speed': 0,
                 'temperature': 35,
+                'memory_temperature': 42,
                 'performance_state': 'P0',
                 'power_usage': 21.0,
                 'power_limit': 250.0,
@@ -255,6 +315,7 @@ class NVIDIASMIParser:
                 'display_mode': 'On',
                 'fan_speed': 0,
                 'temperature': 46,
+                'memory_temperature': 58,
                 'performance_state': 'P0',
                 'power_usage': 45.0,
                 'power_limit': 350.0,

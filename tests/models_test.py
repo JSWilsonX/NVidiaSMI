@@ -58,13 +58,15 @@ class TestGPUInfo:
             memory_used=8192,
             memory_total=32768,
             gpu_utilization=45,
-            compute_mode="Default"
+            compute_mode="Default",
+            memory_temperature=82
         )
         
         assert gpu.gpu_id == 0
         assert gpu.name == "Tesla PG500-216"
         assert gpu.fan_speed == 50
         assert gpu.temperature == 70
+        assert gpu.memory_temperature == 82
 
     def test_gpu_gauge_values(self):
         from src.models.gpu_data import GPUInfo

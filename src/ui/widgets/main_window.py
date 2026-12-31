@@ -253,6 +253,7 @@ class MainWindow(QMainWindow):
                     display_mode=g_data['display_mode'],
                     fan_speed=g_data.get('fan_speed'),
                     temperature=g_data.get('temperature'),
+                    memory_temperature=g_data.get('memory_temperature'),
                     performance_state=g_data.get('performance_state', 'N/A'),
                     power_usage=g_data.get('power_usage'),
                     power_limit=g_data.get('power_limit'),
@@ -274,6 +275,7 @@ class MainWindow(QMainWindow):
                         'utilization': gpu_info.gpu_utilization,
                         'memory_used': gpu_info.memory_used,
                         'temperature': gpu_info.temperature if gpu_info.temperature is not None else 0,
+                        'memory_temperature': gpu_info.memory_temperature if gpu_info.memory_temperature is not None else 0,
                         'power': gpu_info.power_usage if gpu_info.power_usage is not None else 0.0
                     }
                 )
