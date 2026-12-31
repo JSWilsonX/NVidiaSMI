@@ -268,3 +268,88 @@ class TestMonitoringTab:
                     'Safe: 83 °C',
                     'Safe: 93 °C',
                 ]
+
+
+class TestStickyMemoryTemperature:
+    """Test that MainWindow keeps the last known memory temperature
+    when a sensor read fails, instead of showing N/A."""
+
+    def _make_window(self):
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication([])
+
+        from src.ui.widgets.main_window import MainWindow
+
+        class Cfg:
+            app_name = 'test'
+            history_minutes = 5
+            update_interval_ms = 1000
+
+        win = MainWindow(Cfg())
+        win.update_timer.stop()
+        return win
+
+    def test_memory_temperature_kept_when_read_fails(self):
+        """A failed sensor read (None) must not erase the last known value."""
+        from src.models.nvidia_smi_parser import NVIDIASMIParser
+
+        win = self._make_window()
+
+        gpus = [
+            {
+                'gpu_id': 0, 'name': 'Test GPU', 'bus_id': '00000000:04:00.0',
+                'display_mode': 'Off', 'fan_speed': 0, 'temperature': 45,
+                'memory_temperature': 40, 'max_operating_temp': 83,
+                'performance_state': 'P0', 'power_usage': 75.0,
+                'power_limit': 250.0, 'memory_used': 1024,
+                'memory_total': 8192, 'gpu_utilization': 25,
+                'compute_mode': 'Default', 'processes': []
+            }
+        ]
+        original_parse = NVIDIASMIParser.parse
+        NVIDIASMIParser.parse = staticmethod(lambda: (gpus, []))
+        try:
+            win._update_all()
+            assert win.db.gpus[0].memory_temperature == 40
+
+            # Simulate a failed sensor read on the next cycle
+            gpus[0]['memory_temperature'] = None
+            win._update_all()
+            assert win.db.gpus[0].memory_temperature == 40
+
+            # ...and on the cycle after that
+            win._update_all()
+            assert win.db.gpus[0].memory_temperature == 40
+            points = [p for p in win.db.history if p.gpu_id == 0]
+            assert [p.values['memory_temperature'] for p in points] == [40, 40, 40]
+        finally:
+            NVIDIASMIParser.parse = original_parse
+
+    def test_memory_temperature_updated_when_read_succeeds(self):
+        """A successful read must replace the sticky value."""
+        from src.models.nvidia_smi_parser import NVIDIASMIParser
+
+        win = self._make_window()
+
+        gpus = [
+            {
+                'gpu_id': 0, 'name': 'Test GPU', 'bus_id': '00000000:04:00.0',
+                'display_mode': 'Off', 'fan_speed': 0, 'temperature': 45,
+                'memory_temperature': 40, 'max_operating_temp': 83,
+                'performance_state': 'P0', 'power_usage': 75.0,
+                'power_limit': 250.0, 'memory_used': 1024,
+                'memory_total': 8192, 'gpu_utilization': 25,
+                'compute_mode': 'Default', 'processes': []
+            }
+        ]
+        original_parse = NVIDIASMIParser.parse
+        NVIDIASMIParser.parse = staticmethod(lambda: (gpus, []))
+        try:
+            win._update_all()
+            gpus[0]['memory_temperature'] = 55
+            win._update_all()
+            assert win.db.gpus[0].memory_temperature == 55
+        finally:
+            NVIDIASMIParser.parse = original_parse

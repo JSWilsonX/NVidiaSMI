@@ -119,7 +119,7 @@ def get_nvapi_memory_temperatures(
             bus_id = wintypes.UINT()
             if get_bus_id(gpu_handles[nvapi_id], ctypes.byref(bus_id)) == 0:
                 for candidate_id, candidate_bus_id in gpu_bus_ids.items():
-                    if candidate_bus_id and candidate_bus_id.lower().endswith(
+                    if candidate_bus_id and candidate_bus_id.upper().endswith(
                         f":{bus_id.value:02X}:00.0"
                     ):
                         gpu_id = candidate_id
@@ -133,7 +133,7 @@ def get_nvapi_memory_temperatures(
             sensors = NvThermalSensors()
             sensors.version = nvapi_thermal_sensors_version()
             sensors.mask = candidate_mask
-            if get_sensors(gpu_handles[gpu_id], ctypes.byref(sensors)) == 0:
+            if get_sensors(gpu_handles[nvapi_id], ctypes.byref(sensors)) == 0:
                 mask |= candidate_mask
 
         if mask == 0:
@@ -142,7 +142,7 @@ def get_nvapi_memory_temperatures(
         sensors = NvThermalSensors()
         sensors.version = nvapi_thermal_sensors_version()
         sensors.mask = mask
-        if get_sensors(gpu_handles[gpu_id], ctypes.byref(sensors)) == 0:
+        if get_sensors(gpu_handles[nvapi_id], ctypes.byref(sensors)) == 0:
             temperature = extract_memory_junction_temperature(sensors, gpu_name)
             if temperature is not None:
                 temperatures[gpu_id] = temperature

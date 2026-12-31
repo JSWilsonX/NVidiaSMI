@@ -81,6 +81,10 @@ class MainWindow(QMainWindow):
         max_history_points = history_minutes * points_per_minute
         self.db = GPUDatabase(max_history_points=max_history_points)
 
+        # Last known memory temperatures per GPU, used when a sensor read
+        # fails so the UI keeps showing the previous value instead of N/A
+        self._last_memory_temps = {}
+
         # Initialize UI
         self._init_dashboard_tab()
         self._init_detail_tabs()
@@ -266,7 +270,14 @@ class MainWindow(QMainWindow):
                 )
                 gpus.append(gpu_info)
                 self.db.add_gpu(gpu_info)
-                
+
+                # Keep the last known memory temperature when a sensor read
+                # fails, so the UI shows the previous value instead of N/A
+                if gpu_info.memory_temperature is not None:
+                    self._last_memory_temps[gpu_info.gpu_id] = gpu_info.memory_temperature
+                elif gpu_info.gpu_id in self._last_memory_temps:
+                    gpu_info.memory_temperature = self._last_memory_temps[gpu_info.gpu_id]
+
                 # Add history point
                 timestamp = datetime.now()
                 point = HistoryPoint(
