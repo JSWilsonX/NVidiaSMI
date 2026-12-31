@@ -265,23 +265,46 @@ class GPUCard(QFrame):
 
 
 class MultiGPUCards(QWidget):
-    """Container for multiple GPU cards"""
-    
+    """Container that keeps its GPU cards in sync with the current GPU list"""
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        
+
         layout = QVBoxLayout(self)
         layout.setSpacing(15)
         layout.setContentsMargins(0, 0, 0, 0)
-        
+
         self.cards: list[GPUCard] = []
-    
+
     def set_gpus(self, gpu_list):
-        """Update all GPU cards with new data"""
-        for i, card in enumerate(self.cards):
-            if i < len(gpu_list):
-                card.update_metrics(gpu_list[i])
-    
+        """Create, update, or remove cards so they match gpu_list exactly.
+
+        Cards are keyed by position; when the GPU list shrinks (e.g. an eGPU
+        disconnects) the surplus cards are destroyed instead of lingering with
+        stale data.
+        """
+        # Create cards on demand
+        while len(self.cards) < len(gpu_list):
+            card = GPUCard(len(self.cards))
+            self.layout().addWidget(card)
+            self.cards.append(card)
+
+        # Remove surplus cards
+        while len(self.cards) > len(gpu_list):
+            card = self.cards.pop()
+            self.layout().removeWidget(card)
+            card.setParent(None)
+            card.deleteLater()
+
+        # Update names and metrics
+        for card, gpu in zip(self.cards, gpu_list):
+            card.set_gpu_name(gpu.name)
+            card.update_metrics(gpu)
+
     def clear_cards(self):
-        """Clear all GPU cards"""
+        """Remove all cards from the container"""
+        for card in self.cards:
+            self.layout().removeWidget(card)
+            card.setParent(None)
+            card.deleteLater()
         self.cards.clear()

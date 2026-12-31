@@ -267,3 +267,88 @@ class TestStickyMemoryTemperature:
             assert win.db.gpus[0].memory_temperature == 55
         finally:
             NVIDIASMIParser.parse = original_parse
+
+
+def _gpu_entry(gpu_id, name='Test GPU'):
+    return {
+        'gpu_id': gpu_id, 'name': name, 'bus_id': '00000000:04:00.0',
+        'display_mode': 'Off', 'fan_speed': 0, 'temperature': 45,
+        'memory_temperature': 40, 'max_operating_temp': 83,
+        'performance_state': 'P0', 'power_usage': 75.0,
+        'power_limit': 250.0, 'memory_used': 1024,
+        'memory_total': 8192, 'gpu_utilization': 25,
+        'compute_mode': 'Default', 'processes': []
+    }
+
+
+class TestGPUCardsLifecycle:
+    """Test that GPU cards are created and removed to match the GPU list"""
+
+    def _make_window(self):
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication([])
+
+        from src.ui.widgets.main_window import MainWindow
+
+        class Cfg:
+            app_name = 'test'
+            history_minutes = 5
+            update_interval_ms = 1000
+
+        win = MainWindow(Cfg())
+        win.update_timer.stop()
+        return win
+
+    def test_cards_created_for_all_gpus(self):
+        from src.models.nvidia_smi_parser import NVIDIASMIParser
+
+        win = self._make_window()
+        gpus = [_gpu_entry(0, 'GPU A'), _gpu_entry(1, 'GPU B')]
+        original_parse = NVIDIASMIParser.parse
+        NVIDIASMIParser.parse = staticmethod(lambda: (gpus, []))
+        try:
+            win._update_all()
+            assert len(win.gpu_cards.cards) == 2
+            assert win.gpu_cards.cards[0]._name == 'GPU A'
+            assert win.gpu_cards.cards[1]._name == 'GPU B'
+        finally:
+            NVIDIASMIParser.parse = original_parse
+
+    def test_surplus_cards_removed_when_gpu_disappears(self):
+        """A GPU leaving the list must not leave a stale card behind."""
+        from src.models.nvidia_smi_parser import NVIDIASMIParser
+
+        win = self._make_window()
+        gpus = [_gpu_entry(0, 'GPU A'), _gpu_entry(1, 'GPU B')]
+        original_parse = NVIDIASMIParser.parse
+        NVIDIASMIParser.parse = staticmethod(lambda: (gpus, []))
+        try:
+            win._update_all()
+            assert len(win.gpu_cards.cards) == 2
+
+            # GPU 1 disappears (e.g. eGPU disconnect)
+            del gpus[1]
+            win._update_all()
+            assert len(win.gpu_cards.cards) == 1
+            assert win.gpu_cards.cards[0]._name == 'GPU A'
+
+            # Layout must match the card list too
+            layout = win.gpu_cards.layout()
+            assert layout.count() == 1
+        finally:
+            NVIDIASMIParser.parse = original_parse
+
+    def test_version_label_matches_package_version(self):
+        from PyQt6.QtWidgets import QLabel
+
+        from src.app import __version__
+
+        win = self._make_window()
+        version_texts = [
+            lbl.text() for lbl in win.findChildren(QLabel)
+            if lbl.text().startswith('v')
+        ]
+        assert version_texts, "No version label found in header"
+        assert version_texts[0] == f"v{__version__} | NVIDIA-SMI"
