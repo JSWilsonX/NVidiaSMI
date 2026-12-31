@@ -85,6 +85,9 @@ class MainWindow(QMainWindow):
         self._init_dashboard_tab()
         self._init_detail_tabs()
         
+        # Open on the Monitoring tab by default (tab order stays: Dashboard, Processes, Monitoring)
+        self.tab_widget.setCurrentWidget(self.monitoring_tab)
+        
         # Initial update on startup (deferred)
         QTimer.singleShot(100, self._update_all)
 

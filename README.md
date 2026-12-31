@@ -6,6 +6,11 @@ A modern Windows application for monitoring NVIDIA GPU status with real-time met
 
 ## Features
 
+- **Monitoring tab** (default view on launch): Tracks GPU history over time
+  - Real-time charts for utilization, memory, temperature, and power
+  - Configurable history retention (5, 15, 30, or 60 minutes via header dropdown)
+  - Requires matplotlib for chart rendering
+
 - **Dashboard view**: Real-time GPU telemetry displayed across multiple cards
   - Fan speed, temperature, utilization, memory, and power monitoring
   - Multi-GPU support with per-card metrics
@@ -15,11 +20,6 @@ A modern Windows application for monitoring NVIDIA GPU status with real-time met
   - Process name and PID
   - Process type (C+G, C, G)
   - Memory usage per process
-
-- **Monitoring tab**: Tracks GPU history over time
-  - Real-time charts for utilization, memory, temperature, and power
-  - Configurable history retention (5, 15, 30, or 60 minutes via header dropdown)
-  - Requires matplotlib for chart rendering
 
 - **Package-ready project**: Includes modern Python packaging metadata via `pyproject.toml`
 
@@ -43,6 +43,8 @@ Run the app directly from the project root:
 ```bash
 python main.py
 ```
+
+The app opens on the **Monitoring** tab by default; use the tab bar to switch between Dashboard, Processes, and Monitoring.
 
 If you installed the package in editable mode, you can also use the command-line entry point:
 
