@@ -22,6 +22,7 @@ A modern Windows application for monitoring NVIDIA GPU status with real-time met
   - Memory usage per process
 
 - **Package-ready project**: Includes modern Python packaging metadata via `pyproject.toml`
+- **CI**: GitHub Actions runs the full test suite on every push and pull request
 
 ## Installation
 
