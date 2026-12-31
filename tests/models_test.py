@@ -142,7 +142,7 @@ class TestHistoryPoint:
 
     def test_create_history_point(self):
         from src.models.gpu_data import HistoryPoint
-        
+
         point = HistoryPoint(
             timestamp=datetime(2024, 1, 1, 12, 0, 0),
             gpu_id=0,
@@ -153,10 +153,113 @@ class TestHistoryPoint:
                 'power': 150.0
             }
         )
-        
+
         assert point.timestamp == datetime(2024, 1, 1, 12, 0, 0)
         assert point.gpu_id == 0
         assert point.values['utilization'] == 50
+
+
+def _make_gpu(temperature, max_operating_temp=None, name="NVIDIA GeForce RTX 3090"):
+    from src.models.gpu_data import GPUInfo
+
+    return GPUInfo(
+        gpu_id=0,
+        name=name,
+        bus_id="00000000:0A:00.0",
+        display_mode="On",
+        fan_speed=None,
+        temperature=temperature,
+        performance_state="P0",
+        power_usage=None,
+        power_limit=None,
+        memory_used=0,
+        memory_total=0,
+        gpu_utilization=0,
+        compute_mode="Default",
+        memory_temperature=None,
+        max_operating_temp=max_operating_temp
+    )
+
+
+class TestThermalStatusHardwareLimit:
+    """Thermal status derived from the hardware-reported max operating temp"""
+
+    def test_idle_status_below_55_percent(self):
+        gpu = _make_gpu(temperature=35, max_operating_temp=83)
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "OPTIMAL • IDLE"
+        assert thermal['safe_limit'] == 83
+        assert thermal['headroom'] == 48
+
+    def test_normal_status_up_to_85_percent(self):
+        gpu = _make_gpu(temperature=65, max_operating_temp=83)
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "NORMAL"
+        assert thermal['headroom'] == 18
+
+    def test_warm_status_between_85_and_limit(self):
+        gpu = _make_gpu(temperature=75, max_operating_temp=83)
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "HEAVY LOAD • WARM"
+
+    def test_throttle_risk_at_or_above_limit(self):
+        gpu = _make_gpu(temperature=83, max_operating_temp=83)
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "THERMAL THROTTLE RISK"
+        assert thermal['headroom'] == 0
+
+        gpu_over = _make_gpu(temperature=90, max_operating_temp=83)
+        thermal_over = gpu_over.get_thermal_status()
+        assert thermal_over['status'] == "THERMAL THROTTLE RISK"
+        assert thermal_over['headroom'] == -7
+
+    def test_band_boundaries(self):
+        # 0.55 * 83 = 45.65 -> 45 is OPTIMAL, 46 is NORMAL
+        assert _make_gpu(45, 83).get_thermal_status()['status'] == "OPTIMAL • IDLE"
+        assert _make_gpu(46, 83).get_thermal_status()['status'] == "NORMAL"
+        # 0.85 * 83 = 70.55 -> 70 is NORMAL, 71 is WARM
+        assert _make_gpu(70, 83).get_thermal_status()['status'] == "NORMAL"
+        assert _make_gpu(71, 83).get_thermal_status()['status'] == "HEAVY LOAD • WARM"
+
+
+class TestThermalStatusFallback:
+    """Name-based fallback when the driver does not report a max temp"""
+
+    def test_geforce_fallback(self):
+        gpu = _make_gpu(temperature=60, max_operating_temp=None,
+                        name="NVIDIA GeForce RTX 3090")
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['safe_limit'] == 85
+        assert thermal['status'] == "NORMAL • GAMING"
+        assert thermal['is_tesla'] is False
+
+    def test_tesla_fallback(self):
+        gpu = _make_gpu(temperature=60, max_operating_temp=None,
+                        name="Tesla PG500-216")
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['safe_limit'] == 83
+        assert thermal['status'] == "NORMAL • COMPUTE"
+        assert thermal['is_tesla'] is True
+
+    def test_tesla_fallback_throttling(self):
+        gpu = _make_gpu(temperature=90, max_operating_temp=None,
+                        name="Tesla V100")
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "THROTTLING RISK"
+
+    def test_none_temperature_treated_as_zero(self):
+        gpu = _make_gpu(temperature=None, max_operating_temp=83)
+        thermal = gpu.get_thermal_status()
+
+        assert thermal['status'] == "OPTIMAL • IDLE"
+        assert thermal['headroom'] == 83
 
 
 class TestGPUDatabase:
