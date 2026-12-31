@@ -14,7 +14,7 @@ from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon
 
 # Keep in sync with [project] version in pyproject.toml
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 
 
 class Config:
