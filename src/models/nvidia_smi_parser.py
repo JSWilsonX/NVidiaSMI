@@ -1,6 +1,8 @@
 """
 Parser for nvidia-smi command output
 """
+from __future__ import annotations
+
 import subprocess
 import re
 import xml.etree.ElementTree as ET
